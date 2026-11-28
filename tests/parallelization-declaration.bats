@@ -101,3 +101,16 @@ p_doc_has() {
     p_doc_has "$CREATE" "attaches"
     p_doc_has "$CREATE" "anchored task records instead of task files"
 }
+
+@test "v8 create writes an Orchestration section: parallel-safe ids or the sequential line, routing, exhaustion, consent once" {
+    V6="$SK/create/v6.md"
+    p_doc_has "$V6" 'Every v8 plan README carries a `## Orchestration` section, decided here and never at execution'
+    p_doc_has "$V6" 'or the sequential declaration (`Execution: sequential — {rationale}`) when none qualifies'
+    p_doc_has "$V6" '`tasks[].routing` with `kind_preference`'
+    p_doc_has "$V6" '`scheduling.worker_exhaustion`: `repick_same_kind`'
+    p_doc_has "$V6" 'the `agent_delegation` grant and the account pool (`scheduling.pool`'
+    p_doc_has "$V6" 'A relayed request ("full autonomy") grants neither'
+    p_doc_has "$V6" 'The field rules: `../spec/V7_CONTRACT.md` §7'
+    p_doc_has "$SK/spec/V7_CONTRACT.md" 'Recording the pool is a human consent point'
+    p_doc_has "$SK/examples/V6_PLAN_EXAMPLE.md" '## 4. v8: the orchestration section'
+}
