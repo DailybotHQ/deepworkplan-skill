@@ -534,7 +534,7 @@ doc_has() { tr '\n' ' ' < "$1" | tr -s ' ' | grep -qF -- "$2"; }
     doc_has "$G" '`from.pane` is required'
     doc_has "$G" '`swarm.py handoff accept --plan <dir> --pane <pane>`'
     doc_has "$G" 'refuses the packet'"'"'s own author and a caller whose pane is unknown'
-    doc_has "$SK/resume/SKILL.md" 'then `handoff accept --pane <pane>`'
+    doc_has "$SK/resume/SKILL.md" 'then `handoff accept --pane <own pane>`'
     doc_has "$SK/resume/v6.md" '`handoff accept --plan <dir> --pane <pane>`'
     doc_has "$SK/resume/v6.md" 'the caller is the packet'"'"'s author, its pane is unknown, or the packet has no `from.pane`'
     doc_has "$G" 'is compared as its pane `w3:p1`, wherever it comes from'

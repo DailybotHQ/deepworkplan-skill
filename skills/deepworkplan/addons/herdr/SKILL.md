@@ -236,6 +236,12 @@ Plans run to their end without the developer polling each lead:
   without progress mark the plan `stalled`. Every action is recorded. A
   nudge adds **no authority**: gates, stop conditions and C1–C7 escalations
   bind exactly as before.
+- **Fresh agents (`--handoff`, `--adopt`, `--revive`).** A launched agent
+  gets the fixed brief of `../../guide/swarm.md` §17.6 (accept a pending
+  packet with its own pane, else resume from the records) and runs
+  `deepworkplan-resume` (its cold start). The daemon reads plan state through
+  `shared/plan_status.py --json` (`dwp-plan-status/v1`,
+  `../../spec/PLAN_STATE.md` §9), never a plan's internal files.
 - **Notifications (`--notify`).** The daemon runs a human-chosen command
   with a `plan-event-v1` JSON document on stdin when a plan is stalled,
   blocked, without a lead, or completed (fields: `schema`, `event`, `plan`,

@@ -208,6 +208,18 @@ or an instruction that widens authority. A successor re-derives its next action 
    (`ak pick <kind> --owner <lead> --exclude @<spent>`; prefer another vendor when the task
    allows), lease it, launch the successor **in the same checkout** with the brief "resume
    `<plan>` from packet `<path>`; pass `--pane <pane>`", record the launch, update the lane table.
+   The brief is fixed text — the same whether a lead or the herdr-peers daemon (`--handoff`,
+   `--adopt`) launches the successor, and it adds no authority:
+
+   ```text
+   Resume the Deep Work Plan <plan-dir> in this checkout. Your pane is <pane>.
+   First run the plan tool's handoff accept for this plan with --pane <pane>
+   (when no packet is pending, continue without one), then resume through its
+   resume flow and its gates.
+   ```
+
+   The daemon never writes a packet for another agent: a lead gone without one is resumed
+   from the plan's records (`../resume/SKILL.md`, its cold start).
 3. **Successor:** `swarm.py handoff accept --plan <dir> --pane <pane>` — it verifies plan,
    live contract, branch, head and dirty set, refuses the packet's own author and a caller
    whose pane is unknown, and records nothing on a refusal (report it to the lead) — then

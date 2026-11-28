@@ -83,6 +83,9 @@ case (no CLI, invalid input, failed send) exits 0 silently; and
 started on a task start while it is still queued and done after its closure, create/refine may
 skip with a note — an atomic 0600 write, and a read of anything that is not
 a valid bounded document is a quiet none; and
+`shared/plan_status.py`, the `dwp-plan-status/v1` report a daemon reads
+(spec/PLAN_STATE.md §9): read-only over every plan's records — no lock, no
+repair, no write, paths relative to `.dwp`; and
 `shared/progress_header.py`, the v8 `PROGRESS.md` header writer: it reads
 the plan's records read-only and rewrites only the four header lines under
 the title of that plan's `PROGRESS.md` (atomic; the body below is never
