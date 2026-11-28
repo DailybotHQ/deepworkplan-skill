@@ -61,7 +61,7 @@ flat() { tr '\n' ' ' < "$1" | tr -s ' '; }
 
 @test "the agent hands itself off before the limit; launching a successor stays the lead's or the daemon's" {
     flat "$SK/guide/swarm.md" | grep -qF -- '**Self-handoff before the limit.** At `handoff` an agent hands itself off'
-    flat "$SK/guide/swarm.md" | grep -qF -- 'a lead does that under the plan'"'"'s `agent_delegation` grant (§17.6), or the herdr-peers daemon under its human-set `--handoff` option'
+    flat "$SK/guide/swarm.md" | grep -qF -- 'a lead does that under the plan'"'"'s `agent_delegation` grant (§17.6), or a daemon under a launch option the developer set (herdr-peers `autopilot --revive` at the pinned tag)'
 }
 
 @test "without ak: continue with capacity unknown, never ok" {

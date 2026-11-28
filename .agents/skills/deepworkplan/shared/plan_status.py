@@ -220,7 +220,9 @@ def plan_status(plan_dir, dwp_dir):
         entry['state'] = 'unknown'
         # Paths inside the message are made relative to the .dwp directory:
         # the report never discloses where the checkout lives.
-        message = str(exc).replace(os.path.abspath(dwp_dir) + os.sep, '')
+        message = str(exc)
+        for root in {os.path.abspath(dwp_dir), os.path.realpath(dwp_dir)}:
+            message = message.replace(root + os.sep, '')
         entry['error'] = _one_line('%s: %s' % (type(exc).__name__, message))
         return entry
     tasks = entry['tasks'] or {'total': 0, 'completed': 0}

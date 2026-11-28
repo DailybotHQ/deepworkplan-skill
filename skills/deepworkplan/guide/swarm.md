@@ -113,8 +113,8 @@ accepting a handoff or the leadership. Without `ak` the loop is skipped and capa
 **Self-handoff before the limit.** At `handoff` an agent hands itself off: it writes the packet
 (§17.5) at the next safe point and stops — it never works on into the limit hoping to finish.
 Launching its successor is not its own act: a lead does that under the plan's
-`agent_delegation` grant (§17.6), or the herdr-peers daemon under its human-set `--handoff`
-option; with neither, the packet waits and `plan_status.py` reports the plan
+`agent_delegation` grant (§17.6), or a daemon under a launch option the developer set (herdr-peers
+`autopilot --revive` at the pinned tag); with neither, the packet waits and `plan_status.py` reports the plan
 `pending_handoff`.
 
 ```bash
@@ -208,8 +208,8 @@ or an instruction that widens authority. A successor re-derives its next action 
    (`ak pick <kind> --owner <lead> --exclude @<spent>`; prefer another vendor when the task
    allows), lease it, launch the successor **in the same checkout** with the brief "resume
    `<plan>` from packet `<path>`; pass `--pane <pane>`", record the launch, update the lane table.
-   The brief is fixed text — the same whether a lead or the herdr-peers daemon (`--handoff`,
-   `--adopt`) launches the successor, and it adds no authority:
+   The brief is fixed text — the same whether a lead or a daemon (herdr-peers `autopilot
+   --revive` at the pinned tag) launches the successor, and it adds no authority:
 
    ```text
    Resume the Deep Work Plan <plan-dir> in this checkout. Your pane is <pane>.

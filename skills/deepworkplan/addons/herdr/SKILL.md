@@ -236,7 +236,7 @@ Plans run to their end without the developer polling each lead:
   without progress mark the plan `stalled`. Every action is recorded. A
   nudge adds **no authority**: gates, stop conditions and C1–C7 escalations
   bind exactly as before.
-- **Fresh agents (`--handoff`, `--adopt`, `--revive`).** A launched agent
+- **Fresh agents (`--revive`).** A launched agent
   gets the fixed brief of `../../guide/swarm.md` §17.6 (accept a pending
   packet with its own pane, else resume from the records) and runs
   `deepworkplan-resume` (its cold start). The daemon reads plan state through

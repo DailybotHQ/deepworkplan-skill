@@ -163,7 +163,7 @@ doc_has() {
 @test "resume states the cold start: accept with the agent's own pane, else the records; the launch prompt is fixed" {
     doc_has "$RS" 'then `handoff accept --pane <own pane>`; a refused accept is a §7.3 boundary'
     doc_has "$RS" '**Cold start** (a launched agent; fixed prompt: `../guide/swarm.md` §17.6): no packet → resume from the records alone, never the lost chat.'
-    doc_has "$REPO_ROOT/skills/deepworkplan/guide/swarm.md" 'The brief is fixed text — the same whether a lead or the herdr-peers daemon (`--handoff`, `--adopt`) launches the successor, and it adds no authority'
+    doc_has "$REPO_ROOT/skills/deepworkplan/guide/swarm.md" 'The brief is fixed text — the same whether a lead or a daemon (herdr-peers `autopilot --revive` at the pinned tag) launches the successor, and it adds no authority'
     doc_has "$REPO_ROOT/skills/deepworkplan/guide/swarm.md" 'First run the plan tool'"'"'s handoff accept for this plan with --pane <pane>'
     doc_has "$REPO_ROOT/skills/deepworkplan/guide/swarm.md" 'The daemon never writes a packet for another agent'
     doc_has "$REPO_ROOT/skills/deepworkplan/addons/herdr/SKILL.md" 'The daemon reads plan state through `shared/plan_status.py --json`'
