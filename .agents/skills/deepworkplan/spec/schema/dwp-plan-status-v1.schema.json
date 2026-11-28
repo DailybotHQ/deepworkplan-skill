@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deepworkplan.com/schema/dwp-plan-status/v1.json",
+  "description": "DeepWorkPlan plan status report, v1 (spec/PLAN_STATE.md section 9): the stable, read-only surface a daemon or fleet view reads instead of a plan's internal files. Printed only by shared/plan_status.py --json. One entry per plan folder under <dwp>/plans/. A plan's internal files (state.json, journal.ndjson, snapshots, packets) are not part of this contract and may change shape between pack releases; this document changes only additively within v1 (new optional fields, never a removed or retyped field, never a new state value).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "generated_at", "plans"],
+  "properties": {
+    "schema": { "const": "https://deepworkplan.com/schema/dwp-plan-status/v1.json" },
+    "generated_at": { "type": "string", "description": "UTC, RFC 3339, when the report was read." },
+    "plans": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/plan" }
+    }
+  },
+  "$defs": {
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["plan", "path", "generation", "state", "approved", "tasks", "current_task", "blocker", "handoff"],
+      "properties": {
+        "plan": { "type": "string", "description": "The plan folder's basename (PLAN_<id>_<slug>, or a legacy unnumbered name)." },
+        "path": { "type": "string", "description": "The plan folder relative to the .dwp directory; never absolute." },
+        "generation": {
+          "type": ["string", "null"],
+          "description": "The record generation: v6, v7, v8 (contract plans); v1, v2, v5 (state.json plans); legacy (README only); null when unreadable."
+        },
+        "state": {
+          "enum": ["unknown", "completed", "blocked_human", "blocked_lead", "pending_handoff", "in_progress", "not_started"],
+          "description": "Exactly one, decided in this order: unknown (records unreadable, never guessed), completed (every task complete), blocked_human (an active blocker the human resolves), blocked_lead (an active blocker a lead may resolve), pending_handoff (a dwp-handoff-v1 packet waits for a successor), in_progress (some task started), not_started. Liveness (whether an agent is working now) is not a plan fact and is never reported."
+        },
+        "approved": {
+          "type": ["boolean", "null"],
+          "description": "Contract plans: whether the materialization approval event exists (a plan without it refuses every task start). null for plans without a contract."
+        },
+        "tasks": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["total", "completed"],
+              "properties": {
+                "total": { "type": "integer", "minimum": 0 },
+                "completed": { "type": "integer", "minimum": 0 }
+              }
+            }
+          ]
+        },
+        "current_task": {
+          "type": ["string", "null"],
+          "description": "The blocked task, else the first task not completed in plan order; null when completed or unknown."
+        },
+        "blocker": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["task", "class", "resolver", "needs", "since"],
+              "properties": {
+                "task": { "type": ["string", "null"] },
+                "class": { "type": ["string", "null"], "description": "AGENT_PROTOCOL section 7.5 class C1-C7; null on plans that did not record one." },
+                "resolver": { "enum": ["human", "lead"] },
+                "needs": { "type": ["string", "null"], "description": "What unblocks it, one line." },
+                "since": { "type": ["string", "null"] }
+              }
+            }
+          ]
+        },
+        "handoff": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["packet", "task", "reason", "from_pane"],
+              "properties": {
+                "packet": { "type": "string", "description": "The newest pending packet, relative to the plan folder." },
+                "task": { "type": ["string", "null"] },
+                "reason": { "type": ["string", "null"] },
+                "from_pane": { "type": ["string", "null"], "description": "The author's pane: the one pane handoff accept refuses." }
+              }
+            }
+          ]
+        },
+        "error": { "type": "string", "maxLength": 300, "description": "Why the state is unknown; paths relative to the .dwp directory." }
+      }
+    }
+  }
+}

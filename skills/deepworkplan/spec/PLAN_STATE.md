@@ -649,3 +649,31 @@ checker reports what records say, not what prose means. The user may explicitly
 accept a bounded exception with recorded authority; unattended pre-approval is
 never blanket permission to abandon a core objective, and an unmeetable
 mandatory criterion is a blocker, never completed work.
+
+## 9. The plan status read surface (`dwp-plan-status/v1`)
+
+A tool outside the pack — a daemon, a fleet map, a dashboard — **SHOULD** read
+a plan's state through `shared/plan_status.py --dwp <dwp_dir> [--plan <name>]
+--json` and **SHOULD NOT** parse `state.json`, `journal.ndjson`, snapshots or
+handoff packets itself: those are internal records whose shape follows the plan
+generation. The command's output conforms to
+[`schema/dwp-plan-status-v1.schema.json`](schema/dwp-plan-status-v1.schema.json)
+(`$id: https://deepworkplan.com/schema/dwp-plan-status/v1.json`), and that
+document is the stable surface: within v1 it changes only additively (a new
+optional field), never by removing or retyping a field or adding a `state`
+value.
+
+- **One state per plan**, decided in order: `unknown` (records unreadable —
+  never guessed; `error` says why), `completed`, `blocked_human`,
+  `blocked_lead` (the blocker's recorded resolver), `pending_handoff` (a
+  `dwp-handoff-v1` packet waits for a successor; `handoff.from_pane` is the
+  pane that may not accept it), `in_progress`, `not_started`.
+- **Read-only.** The command takes no lock, repairs nothing and writes
+  nothing; a torn journal reads as `unknown` until the next ledger writer
+  repairs it.
+- **No liveness.** Whether an agent is working on a plan right now is not a
+  plan fact. A watcher joins this report with its own view of the agents (for
+  herdr-peers, the lead record and its panes) to tell an `in_progress` plan
+  with a live lead from one nobody carries.
+- **No disclosure.** Paths are relative to the `.dwp` directory; no secret,
+  account or identity leaves the plan records through this report.

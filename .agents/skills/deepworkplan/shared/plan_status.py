@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""Report every plan's state for a daemon or a fleet view (read-only).
+
+This is the stable read surface for tools outside the pack - the
+herdr-peers autopilot and fleet map above all - so they never parse a
+plan's internal files (spec/PLAN_STATE.md section 9). It prints one
+`dwp-plan-status/v1` document (spec/schema/dwp-plan-status-v1.schema.json)
+for every plan under `<dwp>/plans/`, or for one plan with --plan.
+
+Each plan gets exactly one `state`, decided in this order:
+
+    unknown          the records cannot be read (never guessed)
+    completed        every task is complete
+    blocked_human    an active blocker whose resolver is the human
+    blocked_lead     an active blocker a lead may resolve
+    pending_handoff  a handoff packet waits for a successor
+    in_progress      some task started
+    not_started      no task started
+
+Liveness ("is anyone working on it now") is not a plan fact and is not
+reported: it belongs to whoever watches the agents (herdr-peers' lead
+record). Nothing is written, locked, repaired or cached: a torn journal
+reads as `unknown` until the next ledger writer repairs it.
+
+Stdlib only (Python 3.9+).
+
+Usage:
+  plan_status.py --dwp DWP_DIR [--plan PLAN] [--json]
+
+Exit codes: 0 reported (an empty list when there are no plans) . 2 usage
+or an unresolvable --plan.
+"""
+import argparse
+import datetime
+import json
+import os
+import re
+import sys
+
+sys.dont_write_bytecode = True  # never leave caches inside an installed pack
+
+SCHEMA = 'https://deepworkplan.com/schema/dwp-plan-status/v1.json'
+STATES = ('unknown', 'completed', 'blocked_human', 'blocked_lead',
+          'pending_handoff', 'in_progress', 'not_started')
+_CHECKBOX = re.compile(r'^\s*[-*] \[([ xX])\] ')
+_FENCE = re.compile(r'^\s*(```|~~~)')
+_MAX_ERROR = 300
+
+
+def _now():
+    return datetime.datetime.now(datetime.timezone.utc).strftime(
+        '%Y-%m-%dT%H:%M:%SZ')
+
+
+def _load_json(path):
+    with open(path, encoding='utf-8') as handle:
+        return json.load(handle)
+
+
+def _one_line(text, limit=_MAX_ERROR):
+    text = ' '.join(str(text or '').split())
+    return text if len(text) <= limit else text[:limit - 3] + '...'
+
+
+def _readme_tasks(plan_dir):
+    """(total, completed) from README checkboxes outside code fences."""
+    path = os.path.join(plan_dir, 'README.md')
+    total = done = 0
+    fenced = False
+    with open(path, encoding='utf-8') as handle:
+        for line in handle:
+            if _FENCE.match(line):
+                fenced = not fenced
+                continue
+            if fenced:
+                continue
+            match = _CHECKBOX.match(line)
+            if match:
+                total += 1
+                done += match.group(1) in 'xX'
+    return total, done
+
+
+def _pending_handoff(plan_dir):
+    """The newest pending dwp-handoff-v1 packet, summarised, or None."""
+    try:
+        import swarm  # sibling module; imported lazily (it is optional here)
+    except ImportError:
+        return None
+    paths = swarm.pending(plan_dir)
+    if not paths:
+        return None
+    newest = paths[-1]
+    try:
+        packet = _load_json(newest)
+    except (OSError, ValueError):
+        packet = {}
+    origin = packet.get('from') if isinstance(packet.get('from'), dict) else {}
+    return {
+        'packet': os.path.relpath(newest, plan_dir),
+        'task': packet.get('task'),
+        'reason': packet.get('reason'),
+        'from_pane': origin.get('pane'),
+    }
+
+
+def _contract_pointer(plan_dir):
+    """True when the plan is a v6+ plan (manifest pointer or contract)."""
+    if os.path.isfile(os.path.join(plan_dir, 'contract.json')):
+        return True
+    manifest = os.path.join(plan_dir, 'manifest.json')
+    if os.path.isfile(manifest):
+        try:
+            return bool(_load_json(manifest).get('contract'))
+        except (OSError, ValueError, AttributeError):
+            return False
+    return False
+
+
+def _from_records(plan_dir, entry):
+    """Fill entry from a v6/v7/v8 plan's journal (read-only snapshot)."""
+    import contract_v6  # noqa: E402  (sibling modules)
+    import ledger  # noqa: E402
+    records = ledger.PlanRecords(plan_dir)
+    entry['generation'] = contract_v6.contract_generation(records.contract)
+    events, torn, _framing = records.read_journal()
+    if torn is not None:
+        raise ValueError('journal has a torn tail (the next ledger write '
+                         'repairs it)')
+    entry['approved'] = any(e.get('type') == 'approval' for e in events)
+    snapshot = ledger.read_only_snapshot(records)
+    tasks = snapshot.get('tasks') or []
+    entry['tasks'] = {
+        'total': len(tasks),
+        'completed': sum(1 for t in tasks if t.get('status') == 'completed'),
+    }
+    blocker = snapshot.get('blocker')
+    current = None
+    if isinstance(blocker, dict):
+        entry['blocker'] = {
+            'task': blocker.get('task'),
+            'class': blocker.get('class'),
+            'resolver': blocker.get('resolver') or 'human',
+            'needs': blocker.get('needs'),
+            'since': blocker.get('since'),
+        }
+        current = blocker.get('task')
+    if current is None:
+        current = next((t.get('id') for t in tasks
+                        if t.get('status') != 'completed'), None)
+    entry['current_task'] = current
+    started = any(t.get('status') != 'pending' for t in tasks)
+    return started
+
+
+def _from_state(plan_dir, entry):
+    """Fill entry from a v2/v5 plan's state.json, else its README."""
+    state_path = os.path.join(plan_dir, 'state.json')
+    started = False
+    if os.path.isfile(state_path):
+        state = _load_json(state_path)
+        schema = str(state.get('schema') or '')
+        match = re.search(r'plan-state/(v\d+)', schema)
+        entry['generation'] = match.group(1) if match else 'v1'
+        tasks = state.get('tasks') or []
+        total = state.get('task_count', len(tasks))
+        done = state.get('completed_count', sum(
+            1 for t in tasks if t.get('status') == 'completed'))
+        entry['tasks'] = {'total': int(total), 'completed': int(done)}
+        if state.get('status') == 'completed':
+            entry['tasks']['completed'] = entry['tasks']['total']
+        blocked = state.get('blocked')
+        if isinstance(blocked, dict) and (blocked.get('reason')
+                                          or blocked.get('needs')):
+            entry['blocker'] = {
+                'task': None if blocked.get('task') is None
+                else str(blocked.get('task')),
+                'class': blocked.get('class'),
+                'resolver': blocked.get('resolver') or 'human',
+                'needs': blocked.get('needs'),
+                'since': blocked.get('since'),
+            }
+        started = state.get('status') not in (None, 'pending') or any(
+            t.get('status') not in (None, 'pending') for t in tasks)
+        checkpoint = state.get('checkpoint')
+        current = next((t.get('id') for t in tasks
+                        if t.get('status') not in ('completed', 'skipped')),
+                       None)
+        if isinstance(checkpoint, dict) and checkpoint.get('task') is not None \
+                and state.get('status') != 'completed':
+            current = checkpoint.get('task')
+        entry['current_task'] = None if current is None else str(current)
+    else:
+        entry['generation'] = 'legacy'
+        total, done = _readme_tasks(plan_dir)
+        entry['tasks'] = {'total': total, 'completed': done}
+        started = done > 0
+    return started
+
+
+def plan_status(plan_dir, dwp_dir):
+    entry = {
+        'plan': os.path.basename(os.path.normpath(plan_dir)),
+        'path': os.path.relpath(plan_dir, dwp_dir),
+        'generation': None,
+        'state': 'unknown',
+        'approved': None,
+        'tasks': None,
+        'current_task': None,
+        'blocker': None,
+        'handoff': None,
+    }
+    try:
+        if _contract_pointer(plan_dir):
+            started = _from_records(plan_dir, entry)
+        else:
+            started = _from_state(plan_dir, entry)
+        entry['handoff'] = _pending_handoff(plan_dir)
+    except Exception as exc:  # any unreadable record is reported, not guessed
+        entry['state'] = 'unknown'
+        # Paths inside the message are made relative to the .dwp directory:
+        # the report never discloses where the checkout lives.
+        message = str(exc).replace(os.path.abspath(dwp_dir) + os.sep, '')
+        entry['error'] = _one_line('%s: %s' % (type(exc).__name__, message))
+        return entry
+    tasks = entry['tasks'] or {'total': 0, 'completed': 0}
+    if tasks['total'] > 0 and tasks['completed'] >= tasks['total']:
+        entry['state'] = 'completed'
+        entry['current_task'] = None
+        entry['blocker'] = None  # a stale record on a finished plan
+    elif entry['blocker'] is not None:
+        entry['state'] = ('blocked_lead'
+                          if entry['blocker']['resolver'] == 'lead'
+                          else 'blocked_human')
+    elif entry['handoff'] is not None:
+        entry['state'] = 'pending_handoff'
+    elif started:
+        entry['state'] = 'in_progress'
+    elif tasks['total'] == 0:
+        entry['state'] = 'unknown'
+        entry['error'] = 'no tasks found in the plan records'
+    else:
+        entry['state'] = 'not_started'
+    return entry
+
+
+def plan_dirs(plans_root):
+    if not os.path.isdir(plans_root):
+        return []
+    return [os.path.join(plans_root, name) for name in sorted(os.listdir(plans_root))
+            if name.startswith('PLAN_')
+            and os.path.isdir(os.path.join(plans_root, name))]
+
+
+def report(dwp_dir, only=None):
+    plans_root = os.path.join(dwp_dir, 'plans')
+    dirs = plan_dirs(plans_root)
+    if only is not None:
+        dirs = [d for d in dirs if os.path.basename(d) == only]
+    return {
+        'schema': SCHEMA,
+        'generated_at': _now(),
+        'plans': [plan_status(d, dwp_dir) for d in dirs],
+    }
+
+
+def _text(doc):
+    lines = []
+    for p in doc['plans']:
+        tasks = p['tasks'] or {}
+        extra = ''
+        if p['blocker']:
+            extra = ' - needs %s (%s): %s' % (p['blocker']['class'],
+                                             p['blocker']['resolver'],
+                                             p['blocker']['needs'])
+        elif p['handoff']:
+            extra = ' - packet %s' % p['handoff']['packet']
+        elif p.get('error'):
+            extra = ' - %s' % p['error']
+        lines.append('%s  %s  %s/%s  %s%s' % (
+            p['plan'], p['state'], tasks.get('completed', '?'),
+            tasks.get('total', '?'), p['current_task'] or '-', extra))
+    return '\n'.join(lines) if lines else 'no plans'
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--dwp', required=True,
+                        help='the .dwp directory (context.sh dwp_dir)')
+    parser.add_argument('--plan', help='one plan folder name')
+    parser.add_argument('--json', action='store_true')
+    args = parser.parse_args(argv)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    dwp_dir = os.path.abspath(args.dwp)
+    if args.plan is not None:
+        name = os.path.basename(os.path.normpath(args.plan))
+        if not os.path.isdir(os.path.join(dwp_dir, 'plans', name)):
+            print('plan_status: no plan %r under %s/plans' % (name, dwp_dir),
+                  file=sys.stderr)
+            return 2
+        args.plan = name
+    doc = report(dwp_dir, args.plan)
+    if args.json:
+        print(json.dumps(doc, indent=2, sort_keys=True))
+    else:
+        print(_text(doc))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,211 @@
+#!/usr/bin/env bash
+# The plan status read surface (spec/PLAN_STATE.md section 9):
+# shared/plan_status.py --json prints dwp-plan-status/v1 for every plan, one
+# state each, read-only - the document a daemon reads instead of a plan's
+# internal files.
+bats_require_minimum_version 1.5.0
+
+REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+SK="$REPO_ROOT/skills/deepworkplan"
+LEDGER="$SK/shared/ledger.py"
+STATUS="$SK/shared/plan_status.py"
+SCHEMA="$SK/spec/schema/dwp-plan-status-v1.schema.json"
+FIX="$REPO_ROOT/tests/fixtures/v7/contract-minimal-v7.json"
+export PYTHONDONTWRITEBYTECODE=1
+
+setup() {
+  WORK="$(cd "$(mktemp -d)" && pwd -P)"
+  REPO="$WORK/repo"
+  DWP="$REPO/.dwp"
+  mkdir -p "$REPO/src"
+  git -C "$REPO" init -q
+  printf '.dwp/\n' > "$REPO/.gitignore"
+  printf 'x = 1\n' > "$REPO/src/product.py"
+  git -C "$REPO" add -A && git -C "$REPO" -c user.email=t@t -c user.name=t commit -qm init
+}
+
+teardown() {
+  rm -rf "$WORK"
+  if find "$SK" -name '__pycache__' -o -name '*.pyc' | grep -q .; then
+    echo "PACK PURITY VIOLATION: bytecode left inside the shipped pack"
+    return 1
+  fi
+}
+
+# _plan NAME -> materializes a two-task v8 plan; sets PLAN, T1, AC1, T2, AC2.
+_plan() {
+  PLAN="$DWP/plans/$1"
+  mkdir -p "$PLAN/analysis_results"
+  printf '# Goal\n\nstatus.\n' > "$PLAN/README.md"
+  python3 - "$FIX" "$PLAN/draft.json" "$1" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+doc.pop('contract_id', None)
+doc['plan'] = sys.argv[3]
+doc['schema'] = 'https://deepworkplan.com/schema/plan-contract/v8.json'
+doc['invariants'] = []
+doc['scope']['allowed_command_classes'] = ['python3']
+doc['scope']['allowed_paths'] = ['src/']
+for t in doc['tasks']:
+    t['touched_surface'] = ['src/product.py']
+    t['prerequisites'] = []
+    for g in t['gate_intent']:
+        g['check'] = 'python3 -c pass'
+for c in doc['acceptance']['criteria']:
+    c.pop('control', None)
+    c['accepted_evidence'] = ['observed']
+json.dump(doc, open(sys.argv[2], 'w'), indent=2)
+PY
+  run python3 "$LEDGER" --plan "$PLAN" materialize --contract "$PLAN/draft.json" --authority bats --mechanism plan_authorship
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  rm -f "$PLAN/draft.json"
+  _ids="$(python3 -c 'import json,sys; t=json.load(open(sys.argv[1]))["tasks"]; print(t[0]["id"], t[0]["gate_intent"][0]["criterion"], t[1]["id"], t[1]["gate_intent"][0]["criterion"])' "$PLAN/contract.json")"
+  read -r T1 AC1 T2 AC2 <<< "$_ids"
+}
+
+_ledger() { (cd "$REPO" && python3 "$LEDGER" --plan "$PLAN" "$@"); }
+
+_close() { # _close TASK CRITERION
+  _ledger start --task "$1" >/dev/null
+  _ledger gate --task "$1" --criterion "$2" --json '"python3 -c pass"' >/dev/null
+  _ledger complete --task "$1" >/dev/null
+}
+
+# _field NAME EXPR -> evaluates EXPR over `p`, the named plan's entry.
+_field() {
+  python3 "$STATUS" --dwp "$DWP" --json | python3 -c '
+import json, sys
+doc = json.load(sys.stdin)
+p = next(x for x in doc["plans"] if x["plan"] == sys.argv[1])
+print(eval(sys.argv[2]))' "$1" "$2"
+}
+
+@test "no plans directory reports an empty list and exits 0" {
+  run python3 "$STATUS" --dwp "$DWP" --json
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'"plans": []'* ]] || return 1
+  [[ "$output" == *'dwp-plan-status/v1.json'* ]] || return 1
+}
+
+@test "a materialized v8 plan is not_started and approved" {
+  _plan PLAN_001_fresh
+  [ "$(_field PLAN_001_fresh 'p["state"]')" = "not_started" ]
+  [ "$(_field PLAN_001_fresh 'p["approved"]')" = "True" ]
+  [ "$(_field PLAN_001_fresh 'p["generation"]')" = "v8" ]
+  [ "$(_field PLAN_001_fresh 'p["current_task"]')" = "$T1" ]
+  [ "$(_field PLAN_001_fresh 'p["path"]')" = "plans/PLAN_001_fresh" ]
+}
+
+@test "a started task makes the plan in_progress" {
+  _plan PLAN_002_started
+  _ledger start --task "$T1" >/dev/null
+  [ "$(_field PLAN_002_started 'p["state"]')" = "in_progress" ]
+  [ "$(_field PLAN_002_started '(p["tasks"]["total"], p["tasks"]["completed"])')" = "(2, 0)" ]
+}
+
+@test "a human-resolved blocker is blocked_human, a lead-resolved one blocked_lead" {
+  _plan PLAN_003_blocked
+  _ledger start --task "$T1" >/dev/null
+  _ledger block --task "$T1" --json '{"reason":"needs a login","needs":"the developer signs in","class":"C2"}' >/dev/null
+  [ "$(_field PLAN_003_blocked 'p["state"]')" = "blocked_human" ]
+  [ "$(_field PLAN_003_blocked 'p["blocker"]["needs"]')" = "the developer signs in" ]
+  [ "$(_field PLAN_003_blocked 'p["blocker"]["class"]')" = "C2" ]
+  _ledger unblock --task "$T1" --note resolved >/dev/null
+  _ledger block --task "$T1" --json '{"reason":"pool spent","needs":"an account with room","class":"C7","resolver":"lead"}' >/dev/null
+  [ "$(_field PLAN_003_blocked 'p["state"]')" = "blocked_lead" ]
+  [ "$(_field PLAN_003_blocked 'p["blocker"]["resolver"]')" = "lead" ]
+}
+
+@test "a pending handoff packet is pending_handoff until it is accepted" {
+  _plan PLAN_004_handoff
+  _ledger start --task "$T1" >/dev/null
+  mkdir -p "$PLAN/analysis_results/handoff"
+  printf '{"task":"%s","reason":"capacity_critical","from":{"pane":"w1:p2"}}' "$T1" \
+    > "$PLAN/analysis_results/handoff/20261128T000000000000Z-$T1.json"
+  [ "$(_field PLAN_004_handoff 'p["state"]')" = "pending_handoff" ]
+  [ "$(_field PLAN_004_handoff 'p["handoff"]["from_pane"]')" = "w1:p2" ]
+  [ "$(_field PLAN_004_handoff 'p["handoff"]["reason"]')" = "capacity_critical" ]
+  printf '{}' > "$PLAN/analysis_results/handoff/20261128T000000000000Z-$T1.accepted.json"
+  [ "$(_field PLAN_004_handoff 'p["state"]')" = "in_progress" ]
+}
+
+@test "every task closed makes the plan completed with no current task" {
+  _plan PLAN_005_done
+  _close "$T1" "$AC1"
+  _close "$T2" "$AC2"
+  [ "$(_field PLAN_005_done 'p["state"]')" = "completed" ]
+  [ "$(_field PLAN_005_done 'p["current_task"]')" = "None" ]
+}
+
+@test "a v5 state.json plan and a README-only plan are read without a contract" {
+  mkdir -p "$DWP/plans/PLAN_v5_old" "$DWP/plans/PLAN_legacy"
+  cat > "$DWP/plans/PLAN_v5_old/state.json" <<'EOF'
+{"schema":"https://deepworkplan.com/schema/plan-state/v5.json","status":"in_progress","task_count":3,"completed_count":1,
+ "tasks":[{"id":1,"status":"completed"},{"id":2,"status":"blocked"},{"id":3,"status":"pending"}],
+ "checkpoint":{"task":2,"step":"x"},"blocked":{"task":2,"reason":"r","since":"s","needs":"approve the release"}}
+EOF
+  printf '# P\n\n- [x] one\n- [ ] two\n\n```\n- [ ] not a task\n```\n' > "$DWP/plans/PLAN_legacy/README.md"
+  [ "$(_field PLAN_v5_old 'p["state"]')" = "blocked_human" ]
+  [ "$(_field PLAN_v5_old 'p["generation"]')" = "v5" ]
+  [ "$(_field PLAN_v5_old 'p["current_task"]')" = "2" ]
+  [ "$(_field PLAN_legacy 'p["state"]')" = "in_progress" ]
+  [ "$(_field PLAN_legacy '(p["tasks"]["total"], p["tasks"]["completed"])')" = "(2, 1)" ]
+}
+
+@test "unreadable records are unknown with a relative error, never guessed" {
+  _plan PLAN_006_broken
+  printf '{not json' > "$PLAN/contract.json"
+  [ "$(_field PLAN_006_broken 'p["state"]')" = "unknown" ]
+  err="$(_field PLAN_006_broken 'p["error"]')"
+  [ -n "$err" ]
+  [[ "$err" != *"$WORK"* ]] || { echo "absolute path leaked: $err"; return 1; }
+}
+
+@test "the report writes nothing" {
+  _plan PLAN_007_quiet
+  _ledger start --task "$T1" >/dev/null
+  before="$(cd "$DWP" && find . -type f -exec shasum {} + | sort; find . | sort)"
+  python3 "$STATUS" --dwp "$DWP" --json >/dev/null
+  python3 "$STATUS" --dwp "$DWP" >/dev/null
+  after="$(cd "$DWP" && find . -type f -exec shasum {} + | sort; find . | sort)"
+  [ "$before" = "$after" ]
+}
+
+@test "--plan selects one plan; an unknown --plan exits 2" {
+  _plan PLAN_008_one
+  _plan PLAN_009_two
+  run python3 "$STATUS" --dwp "$DWP" --plan PLAN_009_two --json
+  [ "$status" -eq 0 ]
+  [[ "$output" == *PLAN_009_two* ]] || return 1
+  [[ "$output" != *PLAN_008_one* ]] || return 1
+  run python3 "$STATUS" --dwp "$DWP" --plan PLAN_nope --json
+  [ "$status" -eq 2 ]
+}
+
+@test "the output conforms to the shipped dwp-plan-status-v1 schema" {
+  _plan PLAN_010_schema
+  _ledger start --task "$T1" >/dev/null
+  mkdir -p "$DWP/plans/PLAN_legacy"
+  printf '# P\n\n- [ ] one\n' > "$DWP/plans/PLAN_legacy/README.md"
+  python3 "$STATUS" --dwp "$DWP" --json > "$WORK/out.json"
+  # Structural check without third-party modules: every plan carries exactly
+  # the schema's required keys plus the optional error, and a known state.
+  python3 - "$SCHEMA" "$WORK/out.json" <<'PY'
+import json, sys
+schema = json.load(open(sys.argv[1]))
+doc = json.load(open(sys.argv[2]))
+assert doc['schema'] == schema['properties']['schema']['const']
+plan = schema['$defs']['plan']
+allowed = set(plan['properties'])
+states = set(plan['properties']['state']['enum'])
+for p in doc['plans']:
+    assert set(plan['required']) <= set(p), p
+    assert set(p) <= allowed, set(p) - allowed
+    assert p['state'] in states, p['state']
+try:
+    import jsonschema
+except ImportError:
+    sys.exit(0)
+jsonschema.validate(doc, schema)
+PY
+}
