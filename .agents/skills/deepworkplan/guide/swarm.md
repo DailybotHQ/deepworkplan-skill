@@ -104,8 +104,18 @@ Six rules shape everything here:
 
 ### 17.3. The capacity loop
 
-**When:** before starting each task; after any gate or step longer than 20 minutes; whenever
-the CLI shows a usage-limit warning; before accepting a handoff or the leadership.
+**When:** whenever `ak` is on `PATH` (`command -v ak`), with or without the agentkit addon —
+the check only reads, spends nothing and needs no grant: before starting each task; after any
+gate or step longer than 20 minutes; whenever the CLI shows a usage-limit warning; before
+accepting a handoff or the leadership. Without `ak` the loop is skipped and capacity stays
+*unknown*.
+
+**Self-handoff before the limit.** At `handoff` an agent hands itself off: it writes the packet
+(§17.5) at the next safe point and stops — it never works on into the limit hoping to finish.
+Launching its successor is not its own act: a lead does that under the plan's
+`agent_delegation` grant (§17.6), or the herdr-peers daemon under its human-set `--handoff`
+option; with neither, the packet waits and `plan_status.py` reports the plan
+`pending_handoff`.
 
 ```bash
 python3 <skill>/shared/swarm.py capacity --plan <plan-dir> --pane <pane> [--context-pct N]
