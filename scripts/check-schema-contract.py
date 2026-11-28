@@ -598,7 +598,50 @@ def v8_cases(schemas, problems, notes, pack):
         mutate(doc)
         if not errors(ss, doc):
             problems.append(f"v8 snapshot mutant {label}: accepted by the schema")
+    # v8 orchestration fields (spec/V7_CONTRACT.md section 7): the committed
+    # fixture validates under both halves, and both halves refuse each mutant.
+    cs8 = schemas["https://deepworkplan.com/schema/plan-contract/v8.json"]
+    try:
+        orch = json.load(open(os.path.join(tests, "fixtures", "v8-orchestration-contract.json")))
+    except (OSError, ValueError) as exc:
+        problems.append(f"v8: orchestration fixture unreadable ({exc})")
+        orch = None
+    orch_mutants = 0
+    if orch is not None:
+        if errors(cs8, orch) or cv6.contract_errors(orch):
+            problems.append(f"v8: orchestration fixture rejected (jsonschema={errors(cs8, orch)[:1]} "
+                            f"runtime={cv6.contract_errors(orch)[:1]})")
+
+        def contract_both_reject(label, mutate):
+            doc = copy.deepcopy(orch)
+            mutate(doc)
+            doc.pop("contract_id", None)
+            if not errors(cs8, doc) or not cv6.contract_errors(doc):
+                problems.append(f"v8 orchestration mutant {label}: a half accepted it "
+                                f"(jsonschema={bool(errors(cs8, doc))} runtime={bool(cv6.contract_errors(doc))})")
+
+        for label, mutate in (
+                ("unknown routing key", lambda c: c["tasks"][0]["routing"].update(model="x")),
+                ("empty routing", lambda c: c["tasks"][0].update(routing={})),
+                ("unknown vendor", lambda c: c["tasks"][0]["routing"].update(vendor="cheapest")),
+                ("unknown size", lambda c: c["tasks"][0]["routing"].update(size="huge")),
+                ("duplicate kinds", lambda c: c["tasks"][0]["routing"].update(kind_preference=["codex", "codex"])),
+                ("uppercase kind", lambda c: c["tasks"][0]["routing"].update(kind_preference=["Codex"])),
+                ("unknown exhaustion policy", lambda c: c["scheduling"].update(worker_exhaustion="retry")),
+                ("e-mail in the pool", lambda c: c["scheduling"].update(pool=["claude@me.example"])),
+                ("bare profile in the pool", lambda c: c["scheduling"].update(pool=["work"])),
+                ("empty pool", lambda c: c["scheduling"].update(pool=[])),
+                ("duplicate pool entry", lambda c: c["scheduling"].update(pool=["codex@a", "codex@a"]))):
+            contract_both_reject(label, mutate)
+            orch_mutants += 1
+        v7_doc = dict(copy.deepcopy(orch), schema="https://deepworkplan.com/schema/plan-contract/v7.json")
+        v7_doc.pop("contract_id", None)
+        if not errors(schemas["https://deepworkplan.com/schema/plan-contract/v7.json"], v7_doc) \
+                or not cv6.contract_errors(v7_doc):
+            problems.append("v8 orchestration fields accepted under plan-contract/v7 (generations never mix)")
     if len(problems) == before:
+        notes.append(f"v8: orchestration fixture valid under both halves, {orch_mutants} orchestration "
+                     "mutants rejected by both, v7 closed to the fields")
         notes.append("v8: v7 events valid under journal-event/v8 (superset); blocker raise/resolve "
                      "valid under both halves and 14 blocker mutants rejected by both; v7 stays "
                      "closed to blocker; blocked snapshot fixture valid, 6 snapshot mutants rejected")

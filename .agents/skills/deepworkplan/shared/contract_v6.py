@@ -396,9 +396,11 @@ def contract_errors(doc, parents=None):
     _permissions_errors(doc, errors)
     _dependencies_errors(doc, errors)
     _envelope_errors(doc, errors)
-    _scheduling_errors(doc, errors)
+    v8 = generation == 'v8'
+    _scheduling_errors(doc, errors, v8=v8)
     _tasks_errors(doc, criteria, errors,
-                  v7=generation_at_least(CONTRACT_GENERATIONS[declared], 'v7'))
+                  v7=generation_at_least(CONTRACT_GENERATIONS[declared], 'v7'),
+                  v8=v8)
     return errors
 
 
@@ -847,7 +849,65 @@ def _envelope_errors(doc, errors):
                           '(A5); asserted samples are advisory-only' % path)
 
 
-def _scheduling_errors(doc, errors):
+# v8 orchestration fields (V7_CONTRACT.md section 7): optional, closed, and
+# read by the lead's per-task policy (guide/swarm.md section 17.4). They
+# grant nothing: delegation still needs the agent_delegation grant.
+ROUTING_KEYS = ('kind_preference', 'vendor', 'size')
+ROUTING_VENDOR = ('same', 'different', 'any')
+ROUTING_SIZE = ('short', 'long')
+WORKER_EXHAUSTION = ('repick_same_kind', 'repick_any', 'park')
+AGENT_KIND = re.compile(r'^[a-z][a-z0-9-]{0,31}$')
+# kind@profile, profile names only: no dot, so an e-mail address can never
+# be recorded as a pool entry; no account id, key or token belongs here.
+POOL_ENTRY = re.compile(r'^[a-z][a-z0-9-]{0,31}@[A-Za-z0-9][A-Za-z0-9_-]{0,63}$')
+POOL_MAX = 64
+
+
+def _routing_errors(task, path, errors):
+    routing = task.get('routing')
+    rpath = path + '.routing'
+    if not isinstance(routing, dict) or not routing:
+        errors.append('%s: expected a non-empty object' % rpath)
+        return
+    _closed(routing, set(ROUTING_KEYS), rpath, errors)
+    if 'kind_preference' in routing:
+        kinds = routing['kind_preference']
+        if (not isinstance(kinds, list) or not 1 <= len(kinds) <= 8
+                or len(set(map(str, kinds))) != len(kinds)
+                or not all(isinstance(k, str) and AGENT_KIND.match(k)
+                           for k in kinds)):
+            errors.append('%s.kind_preference: 1-8 distinct agent kinds '
+                          '(lowercase, e.g. claude, codex), in priority '
+                          'order' % rpath)
+    if 'vendor' in routing and routing['vendor'] not in ROUTING_VENDOR:
+        errors.append('%s.vendor: one of %s' % (rpath, ', '.join(ROUTING_VENDOR)))
+    if 'size' in routing and routing['size'] not in ROUTING_SIZE:
+        errors.append('%s.size: one of %s' % (rpath, ', '.join(ROUTING_SIZE)))
+
+
+def _orchestration_errors(sched, path, errors):
+    if 'worker_exhaustion' in sched and \
+            sched['worker_exhaustion'] not in WORKER_EXHAUSTION:
+        errors.append('%s.worker_exhaustion: one of %s'
+                      % (path, ', '.join(WORKER_EXHAUSTION)))
+    if 'pool' in sched:
+        pool = sched['pool']
+        if not isinstance(pool, list) or not 1 <= len(pool) <= POOL_MAX:
+            errors.append('%s.pool: a list of 1-%d kind@profile entries'
+                          % (path, POOL_MAX))
+            return
+        if len(set(map(str, pool))) != len(pool):
+            errors.append('%s.pool: duplicate entries' % path)
+        for entry in pool:
+            if not isinstance(entry, str) or not POOL_ENTRY.match(entry):
+                # Never echo the value: a refused entry may be an address or
+                # a credential pasted by mistake.
+                errors.append('%s.pool: an entry is not kind@profile (a '
+                              'profile name only - never an e-mail, account '
+                              'id or key)' % path)
+
+
+def _scheduling_errors(doc, errors, v8=False):
     """RFC section 5: caps and handoff conditions are CONTRACT-declared.
 
     The whole block is optional: an absent field means the deterministic
@@ -862,9 +922,12 @@ def _scheduling_errors(doc, errors):
         errors.append('contract.scheduling: expected an object')
         return
     path = 'contract.scheduling'
-    _closed(sched, {'starvation_threshold_events',
-                    'max_adaptations_per_task', 'max_retries_per_gate',
-                    'handoff'}, path, errors)
+    known = {'starvation_threshold_events', 'max_adaptations_per_task',
+             'max_retries_per_gate', 'handoff'}
+    if v8:
+        known = known | {'worker_exhaustion', 'pool'}
+        _orchestration_errors(sched, path, errors)
+    _closed(sched, known, path, errors)
     thresholds = (('starvation_threshold_events', 1),
                   ('max_adaptations_per_task', 0),
                   ('max_retries_per_gate', 0))
@@ -889,7 +952,7 @@ def _scheduling_errors(doc, errors):
                                   'string' % (hpath, key))
 
 
-def _tasks_errors(doc, criteria_ids, errors, v7=False):
+def _tasks_errors(doc, criteria_ids, errors, v7=False, v8=False):
     tasks = doc.get('tasks')
     if not isinstance(tasks, list) or not tasks:
         errors.append('contract.tasks: expected a non-empty list')
@@ -909,6 +972,10 @@ def _tasks_errors(doc, criteria_ids, errors, v7=False):
             if 'parallel_safe' in task and \
                     not isinstance(task['parallel_safe'], bool):
                 errors.append('%s.parallel_safe: expected a boolean' % path)
+        if v8:
+            known = known | {'routing'}
+            if 'routing' in task:
+                _routing_errors(task, path, errors)
         _closed(task, known, path, errors)
         tid = _field(task, 'id', 'str?', path, errors)
         if tid is not None:
@@ -1968,6 +2035,56 @@ def self_test():
         ev = dict(raised)
         mutate(ev)
         if not journal_event_errors(ev, against):
+            failures.append('mutant %r should fail' % label)
+    # v8 orchestration fields (V7_CONTRACT.md section 7): valid on v8 only.
+    orch = json.loads(json.dumps(v8))
+    orch['tasks'][0]['routing'] = {'kind_preference': ['claude', 'codex'],
+                                   'vendor': 'different', 'size': 'long'}
+    orch['scheduling'] = {'worker_exhaustion': 'repick_any',
+                          'pool': ['claude@work', 'codex@default']}
+    probes[0] += 1
+    if contract_errors(orch):
+        failures.append('v8 orchestration fields should be valid: %s'
+                        % contract_errors(orch)[:2])
+
+    def _orch(mutate):
+        c = json.loads(json.dumps(orch))
+        mutate(c)
+        return c
+
+    for label, doc in (
+            ('routing on a v7 contract', _orch(
+                lambda c: c.update(schema=CONTRACT_SCHEMA_URL_V7))),
+            ('pool on a v7 contract', _orch(lambda c: (
+                c.update(schema=CONTRACT_SCHEMA_URL_V7),
+                c['tasks'][0].pop('routing')))),
+            ('unknown routing key', _orch(
+                lambda c: c['tasks'][0]['routing'].update(model='x'))),
+            ('empty routing', _orch(
+                lambda c: c['tasks'][0].update(routing={}))),
+            ('unknown vendor', _orch(
+                lambda c: c['tasks'][0]['routing'].update(vendor='cheapest'))),
+            ('unknown size', _orch(
+                lambda c: c['tasks'][0]['routing'].update(size='huge'))),
+            ('duplicate kinds', _orch(
+                lambda c: c['tasks'][0]['routing'].update(
+                    kind_preference=['claude', 'claude']))),
+            ('uppercase kind', _orch(
+                lambda c: c['tasks'][0]['routing'].update(
+                    kind_preference=['Claude']))),
+            ('unknown exhaustion policy', _orch(
+                lambda c: c['scheduling'].update(worker_exhaustion='retry'))),
+            ('e-mail in the pool', _orch(
+                lambda c: c['scheduling'].update(pool=['claude@me.example']))),
+            ('bare profile in the pool', _orch(
+                lambda c: c['scheduling'].update(pool=['work']))),
+            ('empty pool', _orch(
+                lambda c: c['scheduling'].update(pool=[]))),
+            ('duplicate pool entry', _orch(
+                lambda c: c['scheduling'].update(
+                    pool=['claude@work', 'claude@work'])))):
+        probes[0] += 1
+        if not contract_errors(doc):
             failures.append('mutant %r should fail' % label)
     return (not failures, failures, probes[0])
 
