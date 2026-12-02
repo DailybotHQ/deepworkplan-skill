@@ -329,3 +329,18 @@ print([(i["plan"], i["start"], i["approved"], i["ready"]) for i in q["items"]])'
   [[ "$output" == *'"action": "blocked"'* ]] || false
   [[ "$output" == *"sign-off: $AC1"* ]] || false
 }
+
+@test "exit codes are stable: 0 reported (unknown included), 2 usage or unknown plan" {
+  _plan PLAN_019_exit
+  printf '{not json' > "$PLAN/contract.json"
+  run python3 "$STATUS" --dwp "$DWP" --json
+  [ "$status" -eq 0 ]
+  run python3 "$STATUS" --json
+  [ "$status" -eq 2 ]
+  run python3 "$STATUS" --dwp "$DWP" --no-such-flag
+  [ "$status" -eq 2 ]
+  run python3 "$STATUS" --dwp "$DWP" --plan PLAN_missing
+  [ "$status" -eq 2 ]
+  tr '\n' ' ' < "$SK/spec/PLAN_STATE.md" | tr -s ' ' | grep -qF -- 'a consumer pins the pack release tag it was built against'
+  [ "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["$id"])' "$SCHEMA")" = "https://deepworkplan.com/schema/dwp-plan-status/v1.json" ]
+}

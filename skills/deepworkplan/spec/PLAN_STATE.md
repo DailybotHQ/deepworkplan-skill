@@ -699,6 +699,13 @@ value.
   plan fact. A watcher joins this report with its own view of the agents (for
   herdr-peers, the lead record and its panes) to tell an `in_progress` plan
   with a live lead from one nobody carries.
+- **Exit codes and pinning.** `0` the report was printed (an empty list,
+  and `unknown` plans, included); `2` usage, or a `--plan` that names no
+  plan folder. Nothing else is an exit status of this command. The schema
+  ships in the pack (`spec/schema/dwp-plan-status-v1.schema.json`); a
+  consumer pins the pack release tag it was built against and reads the
+  report's `schema` field, and may rely on every field of that release
+  staying, with the same type, in later v1 releases.
 - **No disclosure.** Paths are relative to the `.dwp` directory; no secret,
   account or identity leaves the plan records through this report beyond the
   `kind@profile` names the contract itself declares in `scheduling.pool`.
