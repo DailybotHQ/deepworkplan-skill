@@ -290,3 +290,24 @@ PY
   out="$(python3 "$STATUS" --dwp "$DWP" --json)"
   [[ "$out" != *"/home/someone"* ]] || { echo "a lane path leaked"; return 1; }
 }
+
+@test "the queue is reported with a ready verdict; absent or damaged it is null" {
+  _plan PLAN_016_first
+  _plan PLAN_017_second
+  [ "$(python3 "$STATUS" --dwp "$DWP" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["queue"])')" = "None" ]
+  (cd "$REPO" && python3 "$SK/shared/queue.py" --dwp "$DWP" append --plan PLAN_016_first --lead local:w1:p1 >/dev/null)
+  (cd "$REPO" && python3 "$SK/shared/queue.py" --dwp "$DWP" append --plan PLAN_017_second --after PLAN_016_first --start launch >/dev/null)
+  q() { python3 "$STATUS" --dwp "$DWP" --plan PLAN_017_second --json | python3 -c '
+import json, sys
+q = json.load(sys.stdin)["queue"]
+print([(i["plan"], i["start"], i["approved"], i["ready"]) for i in q["items"]])'; }
+  [ "$(q)" = "[('PLAN_016_first', 'prompt-lead', True, True), ('PLAN_017_second', 'launch', True, False)]" ]
+  _close "$T1" "$AC1"
+  PLAN="$DWP/plans/PLAN_016_first"
+  read -r T1 AC1 T2 AC2 <<< "$(python3 -c 'import json,sys; t=json.load(open(sys.argv[1]))["tasks"]; print(t[0]["id"], t[0]["gate_intent"][0]["criterion"], t[1]["id"], t[1]["gate_intent"][0]["criterion"])' "$PLAN/contract.json")"
+  _close "$T1" "$AC1"
+  _close "$T2" "$AC2"
+  [ "$(q)" = "[('PLAN_016_first', 'prompt-lead', True, True), ('PLAN_017_second', 'launch', True, True)]" ]
+  printf '{broken' > "$DWP/queue.json"
+  [ "$(python3 "$STATUS" --dwp "$DWP" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["queue"])')" = "None" ]
+}

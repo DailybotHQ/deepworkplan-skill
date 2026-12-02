@@ -341,15 +341,67 @@ def plan_dirs(plans_root):
             and os.path.isdir(os.path.join(plans_root, name))]
 
 
+def _queue_module():
+    """shared/queue.py, loaded by path: the name `queue` is also a
+    standard-library module, so a plain import could pick the wrong one."""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'queue.py')
+    spec = importlib.util.spec_from_file_location('dwp_shared_queue', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def queue_status(dwp_dir, known):
+    """The plan queue (read through shared/queue.py) with a `ready`
+    verdict per item, or None when there is no valid queue. `known` maps
+    plan name -> its status entry; missing ones are read on demand."""
+    try:
+        doc = _queue_module().read(dwp_dir)
+    except Exception:  # a damaged queue is a quiet none (LOOP_ENGINEERING 4)
+        return None
+    if doc is None:
+        return None
+    plans_root = os.path.join(dwp_dir, 'plans')
+
+    def status_of(name):
+        if name not in known:
+            path = os.path.join(plans_root, name)
+            known[name] = plan_status(path, dwp_dir) \
+                if os.path.isdir(path) else None
+        return known[name]
+
+    items = []
+    for item in doc['items']:
+        mine = status_of(item['plan'])
+        after = item['after']
+        after_done = after is None or (
+            (status_of(after) or {}).get('state') == 'completed')
+        items.append({
+            'plan': item['plan'],
+            'start': item['start'],
+            'after': after,
+            'state': item['state'],
+            'lead': item['lead'],
+            'approved': None if mine is None else mine.get('approved'),
+            'ready': item['state'] == 'queued' and after_done
+            and mine is not None and mine.get('approved') is True,
+        })
+    return {'parallel': bool(doc.get('parallel', False)), 'items': items}
+
+
 def report(dwp_dir, only=None):
     plans_root = os.path.join(dwp_dir, 'plans')
     dirs = plan_dirs(plans_root)
     if only is not None:
         dirs = [d for d in dirs if os.path.basename(d) == only]
+    plans = [plan_status(d, dwp_dir) for d in dirs]
+    known = {p['plan']: p for p in plans}
     return {
         'schema': SCHEMA,
         'generated_at': _now(),
-        'plans': [plan_status(d, dwp_dir) for d in dirs],
+        'plans': plans,
+        'queue': queue_status(dwp_dir, known),
     }
 
 

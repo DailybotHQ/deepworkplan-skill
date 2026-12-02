@@ -681,6 +681,11 @@ value.
   task, state, transport, agent kind, and the pane when the lane is
   interactive), open ones first: a watcher never takes a working lane's pane
   for an orphan or an adopt candidate.
+- **Queue.** The top-level `queue` is the plan queue read through
+  `shared/queue.py` (`null` when absent or damaged): each item's plan,
+  start, after, state, lead, `approved`, and `ready` (queued, its `after`
+  plan completed or none, and approved). A queue consumer reads this, never
+  `queue.json`.
 - **Read-only.** The command takes no lock, repairs nothing and writes
   nothing; a torn journal reads as `unknown` until the next ledger writer
   repairs it.
