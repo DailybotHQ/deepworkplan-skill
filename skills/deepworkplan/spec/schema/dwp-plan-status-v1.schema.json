@@ -138,7 +138,7 @@
             }
           ]
         },
-        "final": { "type": "boolean", "description": "true only when the state is completed: every task closed on its evidence (final review and sign-offs included). A watcher drops a final plan. A plan waiting only on a human sign-off is blocked_human with needs 'sign-off: <criteria>', never completed." },
+        "final": { "type": "boolean", "description": "true only when the state is completed: for contract plans every task closed on its evidence (final review and sign-offs included); for v5 and legacy plans every recorded task or checkbox is complete. A watcher drops a final plan. A plan waiting only on a human sign-off is blocked_human with needs 'sign-off: <criteria>', never completed." },
         "lanes": {
           "description": "Contract plans: delegated lanes from the journal, the latest record per delegation, open (launched) first, at most 64. null for plans without a contract.",
           "oneOf": [

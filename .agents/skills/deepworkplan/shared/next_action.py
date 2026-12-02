@@ -49,12 +49,7 @@ MAX_CRITERIA = 20
 MAX_CHECK = 1000
 
 
-def _clip(text, limit=MAX_CHECK):
-    text = str(text)
-    return text if len(text) <= limit else text[:limit - 3] + '...'
-
-
-def _criteria(contract, events, task_id, ledger):
+def _criteria(contract, events, task_id, ledger, signoff_only):
     accepted = {c['id']: (c.get('accepted_evidence') or [])
                 for c in contract['acceptance']['criteria']}
     checks = {}
@@ -68,13 +63,19 @@ def _criteria(contract, events, task_id, ledger):
             continue
         cid = state.get('criterion')
         evidence = list(accepted.get(cid, []))
-        out.append({
+        check = str(checks.get(cid) or '')
+        entry = {
             'id': cid,
-            'check': _clip(checks.get(cid) or ''),
+            # an executable command is never clipped: a prefix could pass
+            # where the real check fails, so a long one is withheld
+            'check': check if len(check) <= MAX_CHECK else None,
             'evidence': evidence,
             # a criterion nothing but a human's sign-off can close
-            'signoff': bool(evidence) and 'observed' not in evidence,
-        })
+            'signoff': signoff_only(evidence),
+        }
+        if entry['check'] is None:
+            entry['truncated'] = True
+        out.append(entry)
     return out[:MAX_CRITERIA]
 
 
@@ -104,6 +105,12 @@ def next_action(plan_dir):
         return doc
     if state == 'completed':
         doc['action'] = 'done'
+        return doc
+    if status.get('approved') is False:
+        # the start gate would refuse every task: the human approves first
+        doc.update(action='blocked', task=status.get('current_task'),
+                   needs='approval of the live contract',
+                   blocker={'class': 'C1', 'resolver': 'human'})
         return doc
     if state in ('blocked_human', 'blocked_lead'):
         blocker = status['blocker'] or {}
@@ -147,14 +154,15 @@ def next_action(plan_dir):
                 ledger.task_complete(contract, events, task_id):
             continue
         doc.update(action='gate', task=task_id,
-                   criteria=_criteria(contract, events, task_id, ledger))
+                   criteria=_criteria(contract, events, task_id, ledger,
+                                      plan_status.signoff_only))
         return doc
     # 3. the scheduler's next eligible task
     ready = scheduler.ready(contract, events)
     if ready:
         doc.update(action='start', task=ready[0]['task'],
                    criteria=_criteria(contract, events, ready[0]['task'],
-                                      ledger))
+                                      ledger, plan_status.signoff_only))
         return doc
     doc['error'] = 'no task is eligible (prerequisites unmet)'
     return doc
@@ -190,13 +198,24 @@ def record_nudge(plan_dir, doc):
     except (OSError, ValueError):
         pass
     budget = _stall_budget(os.path.abspath(plan_dir))
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + '.tmp'
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, 'w', encoding='utf-8') as handle:
-        json.dump({'journal_seq': seq, 'count': count}, handle)
-        handle.write('\n')
-    os.replace(tmp, path)
+    try:
+        import tempfile
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        # a unique temp name per writer: two panes nudging at once never
+        # share one (mkstemp files are 0600)
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path),
+                                   prefix='.loop-nudges.', suffix='.tmp')
+        try:
+            with os.fdopen(fd, 'w', encoding='utf-8') as handle:
+                json.dump({'journal_seq': seq, 'count': count}, handle)
+                handle.write('\n')
+            os.replace(tmp, path)
+        except BaseException:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+            raise
+    except OSError:
+        return doc  # cannot count here: report the action, never crash
     doc['nudges'] = {'count': count, 'budget': budget}
     if count >= budget:
         doc['action'] = 'stalled'
@@ -215,6 +234,9 @@ def _text(doc):
             if c['signoff']:
                 lines.append('  %s: human sign-off (%s)' % (
                     c['id'], ', '.join(c['evidence'])))
+            elif c['check'] is None:
+                lines.append('  %s: check longer than %d characters - read it '
+                             'from the contract' % (c['id'], MAX_CHECK))
             else:
                 lines.append('  %s: %s' % (c['id'], c['check']))
                 lines.append('    ledger.py gate --task %s --criterion %s '
@@ -231,7 +253,7 @@ def _text(doc):
                      'ledger.py complete --task %s' % doc['task'])
     elif doc['action'] == 'accept_handoff':
         lines.append('  swarm.py handoff accept --pane <own pane> '
-                     '(refused for %s)' % doc['handoff']['from_pane'])
+                     '(refused for %s)' % (doc['handoff']['from_pane'] or '-'))
     elif doc['action'] == 'blocked':
         lines.append('  needs %s (%s): %s' % (doc['blocker']['class'],
                                               doc['blocker']['resolver'],

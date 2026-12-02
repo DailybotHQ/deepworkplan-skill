@@ -183,6 +183,14 @@ def _from_records(plan_dir, entry):
     return started
 
 
+def signoff_only(evidence):
+    """True when a criterion closes on a human's sign-off alone: it accepts
+    no `observed` evidence and at least one kind besides `imported`
+    (migration-only). The one rule next_action.py shares."""
+    kinds = set(evidence or [])
+    return bool(kinds - {'imported'}) and 'observed' not in kinds
+
+
 def _signoff_wait(contract, events, tasks, ledger):
     """A started task whose only unsatisfied criteria close on a human's
     sign-off alone (asserted evidence) waits on the human: reported as a
@@ -195,8 +203,8 @@ def _signoff_wait(contract, events, tasks, ledger):
         open_ids = [s.get('criterion') for s in
                     ledger.criterion_states(contract, events, task.get('id'))
                     if not s.get('satisfied')]
-        if open_ids and all(accepted.get(cid) and
-                            accepted[cid] <= {'asserted'} for cid in open_ids):
+        if open_ids and all(signoff_only(accepted.get(cid))
+                            for cid in open_ids):
             return {'task': task.get('id'), 'class': 'C1',
                     'resolver': 'human',
                     'needs': 'sign-off: %s' % ', '.join(open_ids),

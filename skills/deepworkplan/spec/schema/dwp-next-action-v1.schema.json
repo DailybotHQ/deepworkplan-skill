@@ -27,7 +27,8 @@
         "required": ["id", "check", "evidence", "signoff"],
         "properties": {
           "id": { "type": "string" },
-          "check": { "type": "string", "maxLength": 1000, "description": "The contract's exact gate command." },
+          "check": { "type": ["string", "null"], "maxLength": 1000, "description": "The contract's exact gate command; null when it is longer than 1000 characters (never clipped: read it from the contract)." },
+          "truncated": { "const": true, "description": "Present only when check is withheld for its length." },
           "evidence": { "type": "array", "items": { "type": "string" } },
           "signoff": { "type": "boolean", "description": "Only a human sign-off can close it." }
         }

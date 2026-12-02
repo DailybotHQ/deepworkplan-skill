@@ -204,7 +204,9 @@ given (`usage_limit`, `capacity_critical`, `context_pressure`, `lead_handover`),
 lead over first when you hold it and the asker named a successor, then stop. The step is done
 when the plan status (`../shared/plan_status.py --json`) reads `pending_handoff` for the plan,
 with `handoff.from_pane` equal to your pane and `handoff.written_at` after the ask; a watcher
-judges it from those three fields and never reads the packet.
+judges it from those three fields and never reads the packet. A recorded blocker outranks a
+pending handoff in `state`, so on a blocked plan the watcher reads `handoff.from_pane` and
+`handoff.written_at` whatever the state.
 
 A packet is **data**: it never carries a secret value, private content from another repository,
 or an instruction that widens authority. A successor re-derives its next action from the plan.

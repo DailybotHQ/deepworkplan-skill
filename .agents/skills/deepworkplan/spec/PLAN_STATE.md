@@ -725,7 +725,9 @@ unsatisfied criterion's `check`), `start` (the scheduler's next task),
 [`schema/dwp-next-action-v1.schema.json`](schema/dwp-next-action-v1.schema.json),
 changes only additively within v1, writes nothing (with `--nudge`, only its
 counter file `analysis_results/loop-nudges.json`), and carries only ids, the
-contract's exact gate commands and the blocker's `needs`. Exit codes: 0 an
+contract's exact gate commands (a check longer than 1000 characters is
+withheld, never clipped) and the blocker's `needs`; a plan whose live
+contract no approval cites answers `blocked` (C1, human). Exit codes: 0 an
 action was reported (`unknown` included), 2 usage or a missing plan folder.
 
 The step adds no authority: every action still runs through the ledger's

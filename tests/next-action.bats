@@ -205,3 +205,44 @@ PY
   [ "$(python3 "$NEXT" --plan "$PLAN" --nudge --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["action"])')" = "blocked" ]
   [ ! -e "$PLAN/analysis_results/loop-nudges.json" ]
 }
+
+@test "review fixes: a long check is withheld, never clipped; an unapproved plan is blocked; a failed count never crashes" {
+  _plan PLAN_009_fixes
+  # approval no longer cites the live contract -> blocked on the human
+  python3 - "$PLAN/journal.ndjson" <<'PY'
+import json, sys
+lines = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+for e in lines:
+    if e.get('type') == 'approval':
+        e['contract_id'] = '0' * 64
+open(sys.argv[1], 'w').write(''.join(json.dumps(e) + '\n' for e in lines))
+PY
+  [ "$(_na '(d["action"], d["needs"], d["blocker"]["class"])')" = "('blocked', 'approval of the live contract', 'C1')" ]
+  # a check over 1000 characters
+  python3 - "$SK/shared" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+import next_action
+class L:
+    @staticmethod
+    def criterion_states(c, e, t):
+        return [{'criterion': 'AC-1', 'satisfied': False}]
+contract = {'acceptance': {'criteria': [{'id': 'AC-1', 'accepted_evidence': ['observed']}]},
+            'tasks': [{'id': 'T-1', 'gate_intent': [{'criterion': 'AC-1', 'check': 'x' * 1001}]}]}
+out = next_action._criteria(contract, [], 'T-1', L, lambda e: False)
+assert out[0]['check'] is None and out[0]['truncated'] is True, out
+PY
+}
+
+@test "review fixes: imported+asserted evidence is a sign-off in both helpers; an unwritable counter still answers" {
+  run python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import plan_status as p; print(p.signoff_only(["imported","asserted"]), p.signoff_only(["imported"]), p.signoff_only(["observed","asserted"]), p.signoff_only(["asserted"]))' "$SK/shared"
+  [ "$output" = "True False False True" ]
+  _plan PLAN_010_ro
+  _ledger start --task "$T1" >/dev/null
+  chmod 0500 "$PLAN/analysis_results"
+  run python3 "$NEXT" --plan "$PLAN" --nudge --json
+  chmod 0700 "$PLAN/analysis_results"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'"action": "gate"'* ]] || false
+  [[ "$output" != *'"nudges"'* ]] || false
+}

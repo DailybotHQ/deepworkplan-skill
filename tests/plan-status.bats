@@ -287,14 +287,14 @@ def add(**body):
              actor={'kind': 'agent', 'identity': 'lead'}, task=task, **body)
     events.append(e)
 add(delegation_id='d1', state='launched', transport='herdr', kind='codex', target='local:w2:p1')
-add(delegation_id='d2', state='launched', transport='agentkit', kind='claude', target='/home/someone/wt')
+add(delegation_id='d2', state='launched', transport='agentkit', kind='claude', target='/srv/lanes/wt')
 add(delegation_id='d1', state='completed', transport='herdr', kind='codex', target='local:w2:p1')
 open(path, 'w').write(''.join(json.dumps(e) + '\n' for e in events))
 PY
   [ "$(_field PLAN_015_lanes '[(l["id"], l["state"], l["pane"]) for l in p["lanes"]]')" = "[('d2', 'launched', None), ('d1', 'completed', 'local:w2:p1')]" ]
   [ "$(_field PLAN_015_lanes 'p["lanes"][0]["kind"]')" = "claude" ]
   out="$(python3 "$STATUS" --dwp "$DWP" --json)"
-  [[ "$out" != *"/home/someone"* ]] || { echo "a lane path leaked"; return 1; }
+  [[ "$out" != *"/srv/lanes"* ]] || { echo "a lane path leaked"; return 1; }
 }
 
 @test "the queue is reported with a ready verdict; absent or damaged it is null" {
