@@ -32,12 +32,12 @@ teardown() {
   fi
 }
 
-# _plan NAME -> materializes a two-task v8 plan; sets PLAN, T1, AC1, T2, AC2.
+# _plan NAME [orch] -> materializes a two-task v8 plan; sets PLAN, T1, AC1, T2, AC2.
 _plan() {
   PLAN="$DWP/plans/$1"
   mkdir -p "$PLAN/analysis_results"
   printf '# Goal\n\nstatus.\n' > "$PLAN/README.md"
-  python3 - "$FIX" "$PLAN/draft.json" "$1" <<'PY'
+  python3 - "$FIX" "$PLAN/draft.json" "$1" "${2:-}" <<'PY'
 import json, sys
 doc = json.load(open(sys.argv[1]))
 doc.pop('contract_id', None)
@@ -54,6 +54,10 @@ for t in doc['tasks']:
 for c in doc['acceptance']['criteria']:
     c.pop('control', None)
     c['accepted_evidence'] = ['observed']
+if sys.argv[4] == 'orch':
+    doc['tasks'][0]['routing'] = {'kind_preference': ['codex', 'claude'], 'vendor': 'different'}
+    doc['scheduling']['pool'] = ['claude@work', 'codex@default']
+    doc['scheduling']['worker_exhaustion'] = 'repick_any'
 json.dump(doc, open(sys.argv[2], 'w'), indent=2)
 PY
   run python3 "$LEDGER" --plan "$PLAN" materialize --contract "$PLAN/draft.json" --authority bats --mechanism plan_authorship
@@ -125,6 +129,12 @@ print(eval(sys.argv[2]))' "$1" "$2"
   [ "$(_field PLAN_004_handoff 'p["state"]')" = "pending_handoff" ]
   [ "$(_field PLAN_004_handoff 'p["handoff"]["from_pane"]')" = "w1:p2" ]
   [ "$(_field PLAN_004_handoff 'p["handoff"]["reason"]')" = "capacity_critical" ]
+  [ "$(_field PLAN_004_handoff 'p["handoff"]["written_at"]')" = "None" ]
+  printf '{"task":"%s","reason":"capacity_critical","from":{"pane":"w1:p2"},"written_at":"2026-11-28T00:00:01Z"}' "$T1" \
+    > "$PLAN/analysis_results/handoff/20261128T000001000000Z-$T1.json"
+  [ "$(_field PLAN_004_handoff 'p["handoff"]["written_at"]')" = "2026-11-28T00:00:01Z" ]
+  [ "$(_field PLAN_004_handoff 'p["handoff"]["packet"]')" = "analysis_results/handoff/20261128T000001000000Z-$T1.json" ]
+  printf '{}' > "$PLAN/analysis_results/handoff/20261128T000001000000Z-$T1.superseded.json"
   printf '{}' > "$PLAN/analysis_results/handoff/20261128T000000000000Z-$T1.accepted.json"
   [ "$(_field PLAN_004_handoff 'p["state"]')" = "in_progress" ]
 }
@@ -208,4 +218,44 @@ except ImportError:
     sys.exit(0)
 jsonschema.validate(doc, schema)
 PY
+}
+
+@test "loop fields: began, journal_seq and last_activity follow the journal" {
+  _plan PLAN_011_loop
+  [ "$(_field PLAN_011_loop 'p["began"]')" = "False" ]
+  seq0="$(_field PLAN_011_loop 'p["journal_seq"]')"
+  [ "$seq0" -ge 1 ]
+  [[ "$(_field PLAN_011_loop 'p["last_activity"]')" == 20??-??-??T??:??:??Z ]] || return 1
+  _ledger start --task "$T1" >/dev/null
+  [ "$(_field PLAN_011_loop 'p["began"]')" = "True" ]
+  [ "$(_field PLAN_011_loop 'p["journal_seq"]')" -gt "$seq0" ]
+}
+
+@test "approved is bound to the live contract id, not to any approval" {
+  _plan PLAN_012_live
+  [ "$(_field PLAN_012_live 'p["approved"]')" = "True" ]
+  python3 - "$PLAN/journal.ndjson" <<'EOF'
+import json, sys
+lines = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+for e in lines:
+    if e.get('type') == 'approval':
+        e['contract_id'] = '0' * 64
+open(sys.argv[1], 'w').write(''.join(json.dumps(e) + '\n' for e in lines))
+EOF
+  [ "$(_field PLAN_012_live 'p["approved"]')" = "False" ]
+}
+
+@test "orchestration reports the current task's routing, the pool and worker exhaustion" {
+  _plan PLAN_013_orch orch
+  [ "$(_field PLAN_013_orch 'p["orchestration"]["routing"]["kind_preference"]')" = "['codex', 'claude']" ]
+  [ "$(_field PLAN_013_orch 'p["orchestration"]["routing"]["vendor"]')" = "different" ]
+  [ "$(_field PLAN_013_orch 'p["orchestration"]["pool"]')" = "['claude@work', 'codex@default']" ]
+  [ "$(_field PLAN_013_orch 'p["orchestration"]["worker_exhaustion"]')" = "repick_any" ]
+  _close "$T1" "$AC1"
+  [ "$(_field PLAN_013_orch 'p["orchestration"]["routing"]')" = "None" ]
+  _plan PLAN_014_plain
+  [ "$(_field PLAN_014_plain 'p["orchestration"]')" = "{'pool': None, 'routing': None, 'worker_exhaustion': None}" ]
+  mkdir -p "$DWP/plans/PLAN_legacy"
+  printf '# P\n\n- [ ] one\n' > "$DWP/plans/PLAN_legacy/README.md"
+  [ "$(_field PLAN_legacy '(p["orchestration"], p["journal_seq"], p["began"])')" = "(None, None, False)" ]
 }

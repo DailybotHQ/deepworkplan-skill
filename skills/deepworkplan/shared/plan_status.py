@@ -17,6 +17,13 @@ Each plan gets exactly one `state`, decided in this order:
     in_progress      some task started
     not_started      no task started
 
+Beside the state, a contract plan reports what a loop needs to act on it
+without reading plan files: `began` (a task start exists), `journal_seq` and
+`last_activity` (the last journal event's sequence and UTC time, archives
+included), `approved` bound to the live contract id (the start gate's rule),
+and `orchestration` (the current task's routing, the account pool, worker
+exhaustion - as declared, null when absent).
+
 Liveness ("is anyone working on it now") is not a plan fact and is not
 reported: it belongs to whoever watches the agents (herdr-peers' lead
 record). Nothing is written, locked, repaired or cached: a torn journal
@@ -101,6 +108,7 @@ def _pending_handoff(plan_dir):
         'task': packet.get('task'),
         'reason': packet.get('reason'),
         'from_pane': origin.get('pane'),
+        'written_at': packet.get('written_at'),
     }
 
 
@@ -127,7 +135,17 @@ def _from_records(plan_dir, entry):
     if torn is not None:
         raise ValueError('journal has a torn tail (the next ledger write '
                          'repairs it)')
-    entry['approved'] = any(e.get('type') == 'approval' for e in events)
+    events = records.archived_events() + events
+    live_id = records.contract_id
+    # The start gate's own rule: approved only when an approval cites the
+    # live contract id (an amendment without its approval is not approved).
+    entry['approved'] = any(e.get('type') == 'approval'
+                            and e.get('contract_id') == live_id
+                            for e in events)
+    entry['began'] = any(e.get('type') == 'task_start' for e in events)
+    last = max(events, key=lambda e: e.get('seq', 0)) if events else None
+    entry['journal_seq'] = int(last.get('seq', 0)) if last else 0
+    entry['last_activity'] = last.get('ts') if last else None
     snapshot = ledger.read_only_snapshot(records)
     tasks = snapshot.get('tasks') or []
     entry['tasks'] = {
@@ -149,8 +167,30 @@ def _from_records(plan_dir, entry):
         current = next((t.get('id') for t in tasks
                         if t.get('status') != 'completed'), None)
     entry['current_task'] = current
+    entry['orchestration'] = _orchestration(records.contract, current)
     started = any(t.get('status') != 'pending' for t in tasks)
     return started
+
+
+def _orchestration(contract, current):
+    """What the contract declares for picking an agent (absent = null):
+    the current task's routing, the account pool, worker exhaustion."""
+    scheduling = contract.get('scheduling')
+    scheduling = scheduling if isinstance(scheduling, dict) else {}
+    routing = None
+    for task in contract.get('tasks') or []:
+        if isinstance(task, dict) and task.get('id') == current:
+            value = task.get('routing')
+            routing = dict(value) if isinstance(value, dict) else None
+            break
+    pool = scheduling.get('pool')
+    exhaustion = scheduling.get('worker_exhaustion')
+    return {
+        'routing': routing,
+        'pool': list(pool) if isinstance(pool, list) else None,
+        'worker_exhaustion': exhaustion if isinstance(exhaustion, str)
+        else None,
+    }
 
 
 def _from_state(plan_dir, entry):
@@ -209,12 +249,17 @@ def plan_status(plan_dir, dwp_dir):
         'current_task': None,
         'blocker': None,
         'handoff': None,
+        'began': None,
+        'last_activity': None,
+        'journal_seq': None,
+        'orchestration': None,
     }
     try:
         if _contract_pointer(plan_dir):
             started = _from_records(plan_dir, entry)
         else:
             started = _from_state(plan_dir, entry)
+            entry['began'] = bool(started)
         entry['handoff'] = _pending_handoff(plan_dir)
     except Exception as exc:  # any unreadable record is reported, not guessed
         entry['state'] = 'unknown'

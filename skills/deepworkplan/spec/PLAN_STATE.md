@@ -668,6 +668,14 @@ value.
   `blocked_lead` (the blocker's recorded resolver), `pending_handoff` (a
   `dwp-handoff-v1` packet waits for a successor; `handoff.from_pane` is the
   pane that may not accept it), `in_progress`, `not_started`.
+- **What a loop acts on.** A contract plan also reports `approved` (an
+  approval cites the live contract id — the task-start gate's rule),
+  `began`, `journal_seq` and `last_activity` (the last journal event,
+  archives included; `journal_seq` only grows, so a watcher keys transitions
+  on it), `handoff.written_at`, and `orchestration` — the current task's
+  `routing`, `scheduling.pool` and `scheduling.worker_exhaustion` as the
+  contract declares them, each `null` when absent. A watcher picks a
+  successor from these and never from a guess.
 - **Read-only.** The command takes no lock, repairs nothing and writes
   nothing; a torn journal reads as `unknown` until the next ledger writer
   repairs it.
@@ -676,4 +684,5 @@ value.
   herdr-peers, the lead record and its panes) to tell an `in_progress` plan
   with a live lead from one nobody carries.
 - **No disclosure.** Paths are relative to the `.dwp` directory; no secret,
-  account or identity leaves the plan records through this report.
+  account or identity leaves the plan records through this report beyond the
+  `kind@profile` names the contract itself declares in `scheduling.pool`.
