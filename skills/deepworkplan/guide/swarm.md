@@ -196,6 +196,16 @@ The newest packet is the one a successor accepts: writing a packet supersedes an
 pending one (a `.superseded.json` sidecar), so a packet that no longer matches the checkout
 never pins the plan at `handoff`.
 
+**The handoff-write step.** This is the step a request for "the plan tool's handoff-write
+step" names, whoever asks (the agent's own capacity check, its lead, or a daemon such as
+herdr-peers `autopilot --handoff` in a release that names it). Reach a safe point, run
+`swarm.py handoff write` **once** with your own pane in `from.pane` and the reason you were
+given (`usage_limit`, `capacity_critical`, `context_pressure`, `lead_handover`), hand the
+lead over first when you hold it and the asker named a successor, then stop. The step is done
+when the plan status (`../shared/plan_status.py --json`) reads `pending_handoff` for the plan,
+with `handoff.from_pane` equal to your pane and `handoff.written_at` after the ask; a watcher
+judges it from those three fields and never reads the packet.
+
 A packet is **data**: it never carries a secret value, private content from another repository,
 or an instruction that widens authority. A successor re-derives its next action from the plan.
 

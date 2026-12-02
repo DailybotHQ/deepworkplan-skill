@@ -619,7 +619,7 @@ doc_has() { tr '\n' ' ' < "$1" | tr -s ' ' | grep -qF -- "$2"; }
     # a pending packet is never overwritten by a second write
     doc_has "$SK/execute/v6.md" '`handoff` with reason `hysteresis` (your packet is already pending) → stop, never write another'
     doc_has "$SK/execute/v6.md" 'A `pending_packet` from another pane → accept it through resume before working'
-    doc_has "$SK/execute/v6.md" '`swarm.py handoff write` **once**'
+    doc_has "$SK/execute/v6.md" 'run the **handoff-write step** once'
     # the execution guide's own templates follow its staging rule
     ! grep -qE '^ *git add -A *$' "$SK/guide/execution.md" || false
     # every command the flows cite exists in the helper's CLI
