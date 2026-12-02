@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://deepworkplan.com/schema/dwp-plan-status/v1.json",
-  "description": "DeepWorkPlan plan status report, v1 (spec/PLAN_STATE.md section 9): the stable, read-only surface a daemon or fleet view reads instead of a plan's internal files. Printed only by shared/plan_status.py --json. One entry per plan folder under <dwp>/plans/. A plan's internal files (state.json, journal.ndjson, snapshots, packets) are not part of this contract and may change shape between pack releases; this document changes only additively within v1 (new optional fields, never a removed or retyped field, never a new state value). Fields added within v1 (began, journal_seq, last_activity, orchestration, handoff.written_at) are optional to a reader.",
+  "description": "DeepWorkPlan plan status report, v1 (spec/PLAN_STATE.md section 9): the stable, read-only surface a daemon or fleet view reads instead of a plan's internal files. Printed only by shared/plan_status.py --json. One entry per plan folder under <dwp>/plans/. A plan's internal files (state.json, journal.ndjson, snapshots, packets) are not part of this contract and may change shape between pack releases; this document changes only additively within v1 (new optional fields, never a removed or retyped field, never a new state value). Fields added within v1 (began, journal_seq, last_activity, orchestration, lanes, final, handoff.written_at, the top-level queue) are optional to a reader.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "generated_at", "plans"],
@@ -11,6 +11,38 @@
     "plans": {
       "type": "array",
       "items": { "$ref": "#/$defs/plan" }
+    },
+    "queue": {
+      "description": "The plan queue (.dwp/queue.json, dwp-queue-v1) read through shared/queue.py, with a ready verdict per item; null when there is no queue or it is damaged. A consumer reads this instead of the queue file.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["parallel", "items"],
+          "properties": {
+            "parallel": { "type": "boolean" },
+            "items": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["plan", "start", "after", "state", "lead", "approved", "ready"],
+                "properties": {
+                  "plan": { "type": "string" },
+                  "start": { "enum": ["prompt-lead", "launch"] },
+                  "after": { "type": ["string", "null"] },
+                  "state": { "enum": ["queued", "started", "done", "skipped"] },
+                  "lead": { "type": ["string", "null"] },
+                  "approved": { "type": ["boolean", "null"], "description": "The plan's own approved field; null when its folder is missing or it has no contract." },
+                  "ready": { "type": "boolean", "description": "queued, its after plan completed (or none), and approved." }
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   },
   "$defs": {
@@ -99,7 +131,33 @@
               "properties": {
                 "routing": { "type": ["object", "null"], "description": "The current task's tasks[].routing as declared." },
                 "pool": { "type": ["array", "null"], "items": { "type": "string" }, "description": "scheduling.pool: the kind@profile names the human consented to." },
-                "worker_exhaustion": { "type": ["string", "null"], "description": "scheduling.worker_exhaustion; null means the recorded default." }
+                "worker_exhaustion": { "type": ["string", "null"], "description": "scheduling.worker_exhaustion; null means the recorded default." },
+                "appointment": { "enum": ["allowed", "forbidden", null], "description": "autonomy.appointment; null means the recorded default (forbidden)." },
+                "successor_kinds": { "type": ["array", "null"], "items": { "type": "string" }, "description": "autonomy.successor_kinds; null means any kind. Never panes: succession lives in herdr-peers' lead record." }
+              }
+            }
+          ]
+        },
+        "final": { "type": "boolean", "description": "true only when the state is completed: every task closed on its evidence (final review and sign-offs included). A watcher drops a final plan. A plan waiting only on a human sign-off is blocked_human with needs 'sign-off: <criteria>', never completed." },
+        "lanes": {
+          "description": "Contract plans: delegated lanes from the journal, the latest record per delegation, open (launched) first, at most 64. null for plans without a contract.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "task", "state", "transport", "kind", "pane"],
+                "properties": {
+                  "id": { "type": ["string", "null"] },
+                  "task": { "type": ["string", "null"] },
+                  "state": { "type": ["string", "null"], "description": "launched (open), completed, failed or cancelled." },
+                  "transport": { "type": ["string", "null"] },
+                  "kind": { "type": ["string", "null"], "description": "The agent kind the lane runs." },
+                  "pane": { "type": ["string", "null"], "description": "The lane's pane address when it is interactive; null for a headless lane (its directory is never reported)." }
+                }
               }
             }
           ]

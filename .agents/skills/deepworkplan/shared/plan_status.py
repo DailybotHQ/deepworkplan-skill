@@ -52,6 +52,11 @@ STATES = ('unknown', 'completed', 'blocked_human', 'blocked_lead',
 _CHECKBOX = re.compile(r'^\s*[-*] \[([ xX])\] ')
 _FENCE = re.compile(r'^\s*(```|~~~)')
 _MAX_ERROR = 300
+_MAX_LANES = 64
+# herdr-peers' pane address form; a delegation target that is not one (a
+# headless lane's working directory) is never reported - no paths leave.
+_PANE = re.compile(r'^(?:local|[A-Za-z0-9][A-Za-z0-9._-]{0,63}):'
+                   r'[A-Za-z0-9]{1,32}:[A-Za-z0-9]{1,32}$')
 
 
 def _now():
@@ -146,6 +151,7 @@ def _from_records(plan_dir, entry):
     last = max(events, key=lambda e: e.get('seq', 0)) if events else None
     entry['journal_seq'] = int(last.get('seq', 0)) if last else 0
     entry['last_activity'] = last.get('ts') if last else None
+    entry['lanes'] = _lanes(events)
     snapshot = ledger.read_only_snapshot(records)
     tasks = snapshot.get('tasks') or []
     entry['tasks'] = {
@@ -163,6 +169,11 @@ def _from_records(plan_dir, entry):
             'since': blocker.get('since'),
         }
         current = blocker.get('task')
+    if entry['blocker'] is None:
+        waiting = _signoff_wait(records.contract, events, tasks, ledger)
+        if waiting is not None:
+            entry['blocker'] = waiting
+            current = waiting['task']
     if current is None:
         current = next((t.get('id') for t in tasks
                         if t.get('status') != 'completed'), None)
@@ -170,6 +181,56 @@ def _from_records(plan_dir, entry):
     entry['orchestration'] = _orchestration(records.contract, current)
     started = any(t.get('status') != 'pending' for t in tasks)
     return started
+
+
+def _signoff_wait(contract, events, tasks, ledger):
+    """A started task whose only unsatisfied criteria close on a human's
+    sign-off alone (asserted evidence) waits on the human: reported as a
+    blocker the human resolves, never as progress or completion."""
+    accepted = {c.get('id'): set(c.get('accepted_evidence') or [])
+                for c in contract['acceptance']['criteria']}
+    for task in tasks:
+        if task.get('status') != 'in_progress':
+            continue
+        open_ids = [s.get('criterion') for s in
+                    ledger.criterion_states(contract, events, task.get('id'))
+                    if not s.get('satisfied')]
+        if open_ids and all(accepted.get(cid) and
+                            accepted[cid] <= {'asserted'} for cid in open_ids):
+            return {'task': task.get('id'), 'class': 'C1',
+                    'resolver': 'human',
+                    'needs': 'sign-off: %s' % ', '.join(open_ids),
+                    'since': None}
+    return None
+
+
+def _lanes(events):
+    """Delegated lanes from the journal (latest record per delegation):
+    open ones first, so a watcher never takes a worker for an orphan."""
+    latest = {}
+    order = []
+    for event in events:
+        if not isinstance(event, dict) or event.get('type') != 'delegation':
+            continue
+        did = event.get('delegation_id')
+        if did not in latest:
+            order.append(did)
+        latest[did] = event
+    lanes = []
+    for did in order:
+        event = latest[did]
+        target = event.get('target')
+        lanes.append({
+            'id': did,
+            'task': event.get('task'),
+            'state': event.get('state'),
+            'transport': event.get('transport'),
+            'kind': event.get('kind'),
+            'pane': target if isinstance(target, str) and _PANE.match(target)
+            else None,
+        })
+    lanes.sort(key=lambda lane: lane['state'] != 'launched')  # stable
+    return lanes[:_MAX_LANES]
 
 
 def _orchestration(contract, current):
@@ -185,11 +246,17 @@ def _orchestration(contract, current):
             break
     pool = scheduling.get('pool')
     exhaustion = scheduling.get('worker_exhaustion')
+    autonomy = contract.get('autonomy')
+    autonomy = autonomy if isinstance(autonomy, dict) else {}
+    appointment = autonomy.get('appointment')
+    kinds = autonomy.get('successor_kinds')
     return {
         'routing': routing,
         'pool': list(pool) if isinstance(pool, list) else None,
         'worker_exhaustion': exhaustion if isinstance(exhaustion, str)
         else None,
+        'appointment': appointment if isinstance(appointment, str) else None,
+        'successor_kinds': list(kinds) if isinstance(kinds, list) else None,
     }
 
 
@@ -253,6 +320,8 @@ def plan_status(plan_dir, dwp_dir):
         'last_activity': None,
         'journal_seq': None,
         'orchestration': None,
+        'lanes': None,
+        'final': False,
     }
     try:
         if _contract_pointer(plan_dir):
@@ -275,6 +344,7 @@ def plan_status(plan_dir, dwp_dir):
         entry['state'] = 'completed'
         entry['current_task'] = None
         entry['blocker'] = None  # a stale record on a finished plan
+        entry['final'] = True
     elif entry['blocker'] is not None:
         entry['state'] = ('blocked_lead'
                           if entry['blocker']['resolver'] == 'lead'
@@ -299,15 +369,67 @@ def plan_dirs(plans_root):
             and os.path.isdir(os.path.join(plans_root, name))]
 
 
+def _queue_module():
+    """shared/queue.py, loaded by path: the name `queue` is also a
+    standard-library module, so a plain import could pick the wrong one."""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'queue.py')
+    spec = importlib.util.spec_from_file_location('dwp_shared_queue', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def queue_status(dwp_dir, known):
+    """The plan queue (read through shared/queue.py) with a `ready`
+    verdict per item, or None when there is no valid queue. `known` maps
+    plan name -> its status entry; missing ones are read on demand."""
+    try:
+        doc = _queue_module().read(dwp_dir)
+    except Exception:  # a damaged queue is a quiet none (LOOP_ENGINEERING 4)
+        return None
+    if doc is None:
+        return None
+    plans_root = os.path.join(dwp_dir, 'plans')
+
+    def status_of(name):
+        if name not in known:
+            path = os.path.join(plans_root, name)
+            known[name] = plan_status(path, dwp_dir) \
+                if os.path.isdir(path) else None
+        return known[name]
+
+    items = []
+    for item in doc['items']:
+        mine = status_of(item['plan'])
+        after = item['after']
+        after_done = after is None or (
+            (status_of(after) or {}).get('state') == 'completed')
+        items.append({
+            'plan': item['plan'],
+            'start': item['start'],
+            'after': after,
+            'state': item['state'],
+            'lead': item['lead'],
+            'approved': None if mine is None else mine.get('approved'),
+            'ready': item['state'] == 'queued' and after_done
+            and mine is not None and mine.get('approved') is True,
+        })
+    return {'parallel': bool(doc.get('parallel', False)), 'items': items}
+
+
 def report(dwp_dir, only=None):
     plans_root = os.path.join(dwp_dir, 'plans')
     dirs = plan_dirs(plans_root)
     if only is not None:
         dirs = [d for d in dirs if os.path.basename(d) == only]
+    plans = [plan_status(d, dwp_dir) for d in dirs]
+    known = {p['plan']: p for p in plans}
     return {
         'schema': SCHEMA,
         'generated_at': _now(),
-        'plans': [plan_status(d, dwp_dir) for d in dirs],
+        'plans': plans,
+        'queue': queue_status(dwp_dir, known),
     }
 
 

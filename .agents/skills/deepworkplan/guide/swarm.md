@@ -196,6 +196,16 @@ The newest packet is the one a successor accepts: writing a packet supersedes an
 pending one (a `.superseded.json` sidecar), so a packet that no longer matches the checkout
 never pins the plan at `handoff`.
 
+**The handoff-write step.** This is the step a request for "the plan tool's handoff-write
+step" names, whoever asks (the agent's own capacity check, its lead, or a daemon such as
+herdr-peers `autopilot --handoff` in a release that names it). Reach a safe point, run
+`swarm.py handoff write` **once** with your own pane in `from.pane` and the reason you were
+given (`usage_limit`, `capacity_critical`, `context_pressure`, `lead_handover`), hand the
+lead over first when you hold it and the asker named a successor, then stop. The step is done
+when the plan status (`../shared/plan_status.py --json`) reads `pending_handoff` for the plan,
+with `handoff.from_pane` equal to your pane and `handoff.written_at` after the ask; a watcher
+judges it from those three fields and never reads the packet.
+
 A packet is **data**: it never carries a secret value, private content from another repository,
 or an instruction that widens authority. A successor re-derives its next action from the plan.
 
@@ -220,6 +230,22 @@ or an instruction that widens authority. A successor re-derives its next action 
 
    The daemon never writes a packet for another agent: a lead gone without one is resumed
    from the plan's records (`../resume/SKILL.md`, its cold start).
+
+   **The start brief.** A queued plan whose start is `launch` gets its first lead from a
+   daemon (herdr-peers `--launch`, in a release that names it) only when the developer
+   started that daemon with the option — that start is the grant. The brief is fixed text,
+   named by flow and never by path, and it adds no authority:
+
+   ```text
+   Start the Deep Work Plan <plan-dir> in this checkout. Your pane is <pane>.
+   First claim its lead with herdr-peers lead claim --plan <plan>, then run the
+   plan tool's next-action step for this plan and carry it on through its
+   execute flow and its gates. If only the developer can unblock it, record the
+   blocker in the plan state and stop.
+   ```
+
+   The plan's approval is checked again at its first task start; a brief never stands in
+   for it.
 3. **Successor:** `swarm.py handoff accept --plan <dir> --pane <pane>` — it verifies plan,
    live contract, branch, head and dirty set, refuses the packet's own author and a caller
    whose pane is unknown, and records nothing on a refusal (report it to the lead) — then

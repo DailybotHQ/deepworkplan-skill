@@ -248,7 +248,11 @@ def _closed(obj, known, path, errors):
 
 # v8 autonomy block (spec/LOOP_ENGINEERING.md): the plan's recorded
 # authority for the loop. Closed keys; every default is the conservative one.
-AUTONOMY_KEYS = ('stall_budget', 'promptable', 'notify', 'brain', 'queue')
+AUTONOMY_KEYS = ('stall_budget', 'promptable', 'notify', 'brain', 'queue',
+                 'appointment', 'successor_kinds')
+# Leadership POLICY only (LOOP_ENGINEERING.md section 2.1): who may lead
+# next is a runtime fact kept in herdr-peers' lead record, never here.
+AUTONOMY_APPOINTMENT = ('allowed', 'forbidden')
 AUTONOMY_NOTIFY_TARGETS = ('dailybot',)
 AUTONOMY_QUEUE_STARTS = ('prompt-lead', 'launch', 'none')
 # herdr-peers' exact form (MACHINE_RE): a machine id is passed to Herdr
@@ -291,6 +295,16 @@ def autonomy_errors(doc):
     queue = block.get('queue')
     if 'queue' in block and queue not in AUTONOMY_QUEUE_STARTS:
         errors.append('autonomy.queue: one of %s' % ', '.join(AUTONOMY_QUEUE_STARTS))
+    if 'appointment' in block and block['appointment'] not in AUTONOMY_APPOINTMENT:
+        errors.append('autonomy.appointment: one of %s'
+                      % ', '.join(AUTONOMY_APPOINTMENT))
+    kinds = block.get('successor_kinds')
+    if 'successor_kinds' in block:
+        if not isinstance(kinds, list) or not 1 <= len(kinds) <= 16 or \
+                not all(isinstance(k, str) and AGENT_KIND.match(k) for k in kinds) \
+                or len(set(kinds)) != len(kinds):
+            errors.append('autonomy.successor_kinds: 1-16 distinct agent kinds '
+                          '(lowercase, e.g. claude, codex); never a pane or account')
     return errors
 
 
@@ -2084,6 +2098,28 @@ def self_test():
                 lambda c: c['scheduling'].update(
                     pool=['claude@work', 'claude@work'])))):
         probes[0] += 1
+        if not contract_errors(doc):
+            failures.append('mutant %r should fail' % label)
+    # v8 leadership policy (LOOP_ENGINEERING.md section 2.1): policy only.
+    lead = json.loads(json.dumps(v8))
+    lead['autonomy'] = {'appointment': 'allowed',
+                        'successor_kinds': ['claude', 'codex']}
+    probes[0] += 1
+    if contract_errors(lead):
+        failures.append('v8 leadership policy should be valid: %s'
+                        % contract_errors(lead)[:2])
+    for label, block in (
+            ('unknown appointment', {'appointment': 'auto'}),
+            ('a pane as a successor', {'successor_kinds': ['local:w1:p1']}),
+            ('an account as a successor', {'successor_kinds': ['claude@work']}),
+            ('empty successor kinds', {'successor_kinds': []}),
+            ('duplicate successor kinds',
+             {'successor_kinds': ['claude', 'claude']}),
+            ('succession panes in the contract',
+             {'succession': ['local:w1:p1']})):
+        probes[0] += 1
+        doc = json.loads(json.dumps(v8))
+        doc['autonomy'] = block
         if not contract_errors(doc):
             failures.append('mutant %r should fail' % label)
     return (not failures, failures, probes[0])
