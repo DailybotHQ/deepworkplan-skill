@@ -174,3 +174,31 @@ PY
   tr '\n' ' ' < "$SK/execute/v6.md" | tr -s ' ' | grep -qF -- '**Continuing mid-plan (the next-action step).**'
   tr '\n' ' ' < "$SK/spec/PLAN_STATE.md" | tr -s ' ' | grep -qF -- '"The plan tool'"'"'s next-action step" is `shared/next_action.py --plan <plan-dir> [--json]`'
 }
+
+@test "--nudge counts continue prompts at the same journal_seq and answers stalled at the budget" {
+  _plan PLAN_007_stall
+  _ledger start --task "$T1" >/dev/null
+  run python3 "$NEXT" --plan "$PLAN" --nudge --json
+  [[ "$output" == *'"action": "gate"'* ]] || false
+  [[ "$output" == *'"count": 1'* ]] || false
+  python3 "$NEXT" --plan "$PLAN" --nudge >/dev/null
+  run python3 "$NEXT" --plan "$PLAN" --nudge
+  [[ "${lines[0]}" == "stalled $T1" ]] || false
+  [[ "$output" == *"ledger.py block --task $T1, then stop"* ]] || false
+  # journal progress resets the count
+  _ledger gate --task "$T1" --criterion "$AC1" --json '"python3 -c pass"' >/dev/null
+  run python3 "$NEXT" --plan "$PLAN" --nudge --json
+  [[ "$output" == *'"count": 1'* ]] || false
+  [[ "$output" == *'"action": "start"'* ]] || false
+  # the counter is the only file --nudge writes, 0600
+  [ "$(stat -f '%Lp' "$PLAN/analysis_results/loop-nudges.json" 2>/dev/null || stat -c '%a' "$PLAN/analysis_results/loop-nudges.json")" = "600" ]
+}
+
+@test "--nudge never stalls a plan that is done or already blocked" {
+  _plan PLAN_008_blocked
+  _ledger start --task "$T1" >/dev/null
+  _ledger block --task "$T1" --json '{"reason":"r","needs":"n","class":"C1"}' >/dev/null
+  for i in 1 2 3 4; do python3 "$NEXT" --plan "$PLAN" --nudge >/dev/null; done
+  [ "$(python3 "$NEXT" --plan "$PLAN" --nudge --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["action"])')" = "blocked" ]
+  [ ! -e "$PLAN/analysis_results/loop-nudges.json" ]
+}

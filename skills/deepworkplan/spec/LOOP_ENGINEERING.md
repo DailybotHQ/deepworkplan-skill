@@ -155,6 +155,19 @@ human. v6 and v7 plans record no `blocker` events, keep `plan-snapshot/v6`
 (whose `blocker` stays `null`), and every blocker they report is the
 human's.
 
+### 3.4. The stall rule (agent side)
+
+A lead or lane that receives continue prompts — its own loop's, its lead's
+or a daemon's — MUST NOT spin. Each prompt runs the next-action step with
+`--nudge` (`PLAN_STATE.md` §10), which counts consecutive prompts at the
+same `journal_seq`; any journal progress resets the count. When the count
+reaches the contract's `autonomy.stall_budget` (absent: 3) the step answers
+`stalled`, and the agent MUST record a blocker through the ledger (§3.1:
+class, resolver, one-line `needs`) and stop. The plan then reads
+`blocked_human` or `blocked_lead`, and a daemon stops prompting it. No
+separate stalled state exists: the blocker is the record. When the agent
+cannot record one, the daemon's own prompt cap stays the backstop.
+
 ## 4. The plan queue
 
 `.dwp/queue.json`, schema `dwp-queue-v1`. Only the pack (`shared/queue.py`)

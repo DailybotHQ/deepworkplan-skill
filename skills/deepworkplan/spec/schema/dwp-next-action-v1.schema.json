@@ -14,8 +14,8 @@
     },
     "journal_seq": { "type": ["integer", "null"], "minimum": 0 },
     "action": {
-      "enum": ["done", "blocked", "accept_handoff", "complete", "gate", "start", "unknown"],
-      "description": "done: nothing left. blocked: needs says what unblocks it. accept_handoff: accept the packet with your own pane. complete: the criteria are satisfied, record the invariant observations and run the ledger's complete. gate: run each unsatisfied criterion's check. start: start this task. unknown: unreadable records or a plan without a contract; use the resume flow."
+      "enum": ["done", "blocked", "accept_handoff", "complete", "gate", "start", "stalled", "unknown"],
+      "description": "done: nothing left. blocked: needs says what unblocks it. accept_handoff: accept the packet with your own pane. complete: the criteria are satisfied, record the invariant observations and run the ledger's complete. gate: run each unsatisfied criterion's check. start: start this task. stalled (with --nudge only): the stall_budget-th continue prompt with no journal progress; record a blocker and stop. unknown: unreadable records or a plan without a contract; use the resume flow."
     },
     "task": { "type": ["string", "null"] },
     "criteria": {
@@ -61,6 +61,16 @@
           }
         }
       ]
+    },
+    "nudges": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["count", "budget"],
+      "description": "With --nudge only: consecutive continue prompts at this journal_seq, and the plan's stall budget.",
+      "properties": {
+        "count": { "type": "integer", "minimum": 1 },
+        "budget": { "type": "integer", "minimum": 1 }
+      }
     },
     "error": { "type": "string", "maxLength": 300 }
   }

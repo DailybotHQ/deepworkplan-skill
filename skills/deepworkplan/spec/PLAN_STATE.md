@@ -696,11 +696,12 @@ prompt), in place of the whole resume flow. It names exactly one action —
 `done`, `blocked` (with `needs`), `accept_handoff` (accept with your own
 pane; `handoff.from_pane` may not), `complete` (criteria satisfied: record the
 invariant observations, then run the ledger's complete), `gate` (run each
-unsatisfied criterion's `check`), `start` (the scheduler's next task), or
-`unknown` (unreadable records, or a plan without a contract: use the resume
-flow). The output conforms to
+unsatisfied criterion's `check`), `start` (the scheduler's next task),
+`stalled` (with `--nudge`: see `LOOP_ENGINEERING.md` §3.4), or `unknown`
+(unreadable records, or a plan without a contract: use the resume flow). The output conforms to
 [`schema/dwp-next-action-v1.schema.json`](schema/dwp-next-action-v1.schema.json),
-changes only additively within v1, writes nothing, and carries only ids, the
+changes only additively within v1, writes nothing (with `--nudge`, only its
+counter file `analysis_results/loop-nudges.json`), and carries only ids, the
 contract's exact gate commands and the blocker's `needs`. Exit codes: 0 an
 action was reported (`unknown` included), 2 usage or a missing plan folder.
 

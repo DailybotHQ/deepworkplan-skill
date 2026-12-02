@@ -13,16 +13,22 @@ whole resume flow: one small, bounded read that names exactly one action
                     run the ledger's complete
     gate            a started task has unsatisfied criteria: run each check
     start           no task is in flight: start the scheduler's next task
+    stalled         (--nudge only) this is the stall_budget-th continue
+                    prompt with no journal progress: record a blocker
+                    (class, resolver, needs) through the ledger and stop
     unknown         the records cannot be read, or the plan has no contract
                     (older generations): use the resume flow
 
 The output carries only ids, the exact gate commands from the contract and
-`needs` - never plan prose - and is bounded. Nothing is written.
+`needs` - never plan prose - and is bounded. Nothing is written, except that
+--nudge (a continue prompt arrived) keeps one counter file,
+`analysis_results/loop-nudges.json`: consecutive nudges at the same
+journal_seq. Any journal progress resets it (spec/LOOP_ENGINEERING.md 3.4).
 
 Stdlib only (Python 3.9+).
 
 Usage:
-  next_action.py --plan PLAN_DIR [--json]
+  next_action.py --plan PLAN_DIR [--json] [--nudge]
 
 Exit codes: 0 an action was reported (unknown included) . 2 usage, or the
 plan folder does not exist.
@@ -36,7 +42,9 @@ sys.dont_write_bytecode = True  # never leave caches inside an installed pack
 
 SCHEMA = 'https://deepworkplan.com/schema/dwp-next-action/v1.json'
 ACTIONS = ('done', 'blocked', 'accept_handoff', 'complete', 'gate', 'start',
-           'unknown')
+           'stalled', 'unknown')
+NUDGES = os.path.join('analysis_results', 'loop-nudges.json')
+DEFAULT_STALL_BUDGET = 3  # spec/LOOP_ENGINEERING.md section 2
 MAX_CRITERIA = 20
 MAX_CHECK = 1000
 
@@ -152,6 +160,49 @@ def next_action(plan_dir):
     return doc
 
 
+def _stall_budget(plan_dir):
+    try:
+        import ledger  # noqa: E402  (the live revision, when amended)
+        contract = ledger.PlanRecords(plan_dir).contract
+    except Exception:  # no readable contract: the recorded default
+        return DEFAULT_STALL_BUDGET
+    autonomy = contract.get('autonomy')
+    budget = autonomy.get('stall_budget') if isinstance(autonomy, dict) else None
+    if isinstance(budget, int) and not isinstance(budget, bool) and budget >= 1:
+        return budget
+    return DEFAULT_STALL_BUDGET
+
+
+def record_nudge(plan_dir, doc):
+    """Count this continue prompt; turn the action into `stalled` at the
+    budget. Only plans that could progress are counted."""
+    if doc['action'] in ('done', 'blocked', 'unknown'):
+        return doc
+    path = os.path.join(os.path.abspath(plan_dir), NUDGES)
+    seq = doc.get('journal_seq')
+    count = 1
+    try:
+        with open(path, encoding='utf-8') as handle:
+            prior = json.load(handle)
+        if isinstance(prior, dict) and prior.get('journal_seq') == seq and \
+                isinstance(prior.get('count'), int):
+            count = prior['count'] + 1
+    except (OSError, ValueError):
+        pass
+    budget = _stall_budget(os.path.abspath(plan_dir))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + '.tmp'
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w', encoding='utf-8') as handle:
+        json.dump({'journal_seq': seq, 'count': count}, handle)
+        handle.write('\n')
+    os.replace(tmp, path)
+    doc['nudges'] = {'count': count, 'budget': budget}
+    if count >= budget:
+        doc['action'] = 'stalled'
+    return doc
+
+
 def _text(doc):
     head = '%s %s' % (doc['action'], doc['task'] or '-')
     lines = [head]
@@ -165,6 +216,11 @@ def _text(doc):
             else:
                 lines.append('  %s: %s' % (c['id'], c['check']))
         lines.append('  then: ledger.py complete --task %s' % doc['task'])
+    elif doc['action'] == 'stalled':
+        lines.append('  %d continue prompts with no journal progress: record '
+                     'a blocker (class, resolver, needs) with ledger.py block '
+                     '--task %s, then stop' % (doc['nudges']['count'],
+                                               doc['task'] or '<task>'))
     elif doc['action'] == 'complete':
         lines.append('  record each invariant observation, then: '
                      'ledger.py complete --task %s' % doc['task'])
@@ -184,11 +240,15 @@ def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--plan', required=True, help='the plan folder')
     parser.add_argument('--json', action='store_true')
+    parser.add_argument('--nudge', action='store_true',
+                        help='a continue prompt arrived: count it')
     args = parser.parse_args(argv)
     if not os.path.isdir(args.plan):
         print('next_action: no plan folder %r' % args.plan, file=sys.stderr)
         return 2
     doc = next_action(args.plan)
+    if args.nudge:
+        doc = record_nudge(args.plan, doc)
     if args.json:
         print(json.dumps(doc, indent=2, sort_keys=True))
     else:
