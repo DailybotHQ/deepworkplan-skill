@@ -230,6 +230,22 @@ or an instruction that widens authority. A successor re-derives its next action 
 
    The daemon never writes a packet for another agent: a lead gone without one is resumed
    from the plan's records (`../resume/SKILL.md`, its cold start).
+
+   **The start brief.** A queued plan whose start is `launch` gets its first lead from a
+   daemon (herdr-peers `--launch`, in a release that names it) only when the developer
+   started that daemon with the option — that start is the grant. The brief is fixed text,
+   named by flow and never by path, and it adds no authority:
+
+   ```text
+   Start the Deep Work Plan <plan-dir> in this checkout. Your pane is <pane>.
+   First claim its lead with herdr-peers lead claim --plan <plan>, then run the
+   plan tool's next-action step for this plan and carry it on through its
+   execute flow and its gates. If only the developer can unblock it, record the
+   blocker in the plan state and stop.
+   ```
+
+   The plan's approval is checked again at its first task start; a brief never stands in
+   for it.
 3. **Successor:** `swarm.py handoff accept --plan <dir> --pane <pane>` — it verifies plan,
    live contract, branch, head and dirty set, refuses the packet's own author and a caller
    whose pane is unknown, and records nothing on a refusal (report it to the lead) — then

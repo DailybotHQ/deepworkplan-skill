@@ -242,6 +242,10 @@ Plans run to their end without the developer polling each lead:
   `deepworkplan-resume` (its cold start). The daemon reads plan state through
   `shared/plan_status.py --json` (`dwp-plan-status/v1`,
   `../../spec/PLAN_STATE.md` §9), never a plan's internal files.
+- **Launched leads (`--launch`, where the pinned release has it).** A queued
+  plan with start `launch` gets the fixed start brief of
+  `../../guide/swarm.md` §17.6: claim the lead, run the next-action step,
+  then the execute flow and its gates.
 - **Notifications (`--notify`).** The daemon runs a human-chosen command
   with a `plan-event-v1` JSON document on stdin when a plan is stalled,
   blocked, without a lead, or completed (fields: `schema`, `event`, `plan`,
