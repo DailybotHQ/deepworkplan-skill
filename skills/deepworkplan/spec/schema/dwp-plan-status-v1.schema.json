@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://deepworkplan.com/schema/dwp-plan-status/v1.json",
-  "description": "DeepWorkPlan plan status report, v1 (spec/PLAN_STATE.md section 9): the stable, read-only surface a daemon or fleet view reads instead of a plan's internal files. Printed only by shared/plan_status.py --json. One entry per plan folder under <dwp>/plans/. A plan's internal files (state.json, journal.ndjson, snapshots, packets) are not part of this contract and may change shape between pack releases; this document changes only additively within v1 (new optional fields, never a removed or retyped field, never a new state value). Fields added within v1 (began, journal_seq, last_activity, orchestration, handoff.written_at) are optional to a reader.",
+  "description": "DeepWorkPlan plan status report, v1 (spec/PLAN_STATE.md section 9): the stable, read-only surface a daemon or fleet view reads instead of a plan's internal files. Printed only by shared/plan_status.py --json. One entry per plan folder under <dwp>/plans/. A plan's internal files (state.json, journal.ndjson, snapshots, packets) are not part of this contract and may change shape between pack releases; this document changes only additively within v1 (new optional fields, never a removed or retyped field, never a new state value). Fields added within v1 (began, journal_seq, last_activity, orchestration, lanes, handoff.written_at) are optional to a reader.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "generated_at", "plans"],
@@ -102,6 +102,29 @@
                 "worker_exhaustion": { "type": ["string", "null"], "description": "scheduling.worker_exhaustion; null means the recorded default." },
                 "appointment": { "enum": ["allowed", "forbidden", null], "description": "autonomy.appointment; null means the recorded default (forbidden)." },
                 "successor_kinds": { "type": ["array", "null"], "items": { "type": "string" }, "description": "autonomy.successor_kinds; null means any kind. Never panes: succession lives in herdr-peers' lead record." }
+              }
+            }
+          ]
+        },
+        "lanes": {
+          "description": "Contract plans: delegated lanes from the journal, the latest record per delegation, open (launched) first, at most 64. null for plans without a contract.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "task", "state", "transport", "kind", "pane"],
+                "properties": {
+                  "id": { "type": ["string", "null"] },
+                  "task": { "type": ["string", "null"] },
+                  "state": { "type": ["string", "null"], "description": "launched (open), completed, failed or cancelled." },
+                  "transport": { "type": ["string", "null"] },
+                  "kind": { "type": ["string", "null"], "description": "The agent kind the lane runs." },
+                  "pane": { "type": ["string", "null"], "description": "The lane's pane address when it is interactive; null for a headless lane (its directory is never reported)." }
+                }
               }
             }
           ]

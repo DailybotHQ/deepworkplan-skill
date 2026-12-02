@@ -677,6 +677,10 @@ value.
   `autonomy.appointment` and `autonomy.successor_kinds` as the contract
   declares them, each `null` when absent. A watcher picks a
   successor from these and never from a guess.
+- **Lanes.** `lanes` lists the plan's delegated lanes from its journal (id,
+  task, state, transport, agent kind, and the pane when the lane is
+  interactive), open ones first: a watcher never takes a working lane's pane
+  for an orphan or an adopt candidate.
 - **Read-only.** The command takes no lock, repairs nothing and writes
   nothing; a torn journal reads as `unknown` until the next ledger writer
   repairs it.

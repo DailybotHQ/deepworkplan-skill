@@ -52,6 +52,11 @@ STATES = ('unknown', 'completed', 'blocked_human', 'blocked_lead',
 _CHECKBOX = re.compile(r'^\s*[-*] \[([ xX])\] ')
 _FENCE = re.compile(r'^\s*(```|~~~)')
 _MAX_ERROR = 300
+_MAX_LANES = 64
+# herdr-peers' pane address form; a delegation target that is not one (a
+# headless lane's working directory) is never reported - no paths leave.
+_PANE = re.compile(r'^(?:local|[A-Za-z0-9][A-Za-z0-9._-]{0,63}):'
+                   r'[A-Za-z0-9]{1,32}:[A-Za-z0-9]{1,32}$')
 
 
 def _now():
@@ -146,6 +151,7 @@ def _from_records(plan_dir, entry):
     last = max(events, key=lambda e: e.get('seq', 0)) if events else None
     entry['journal_seq'] = int(last.get('seq', 0)) if last else 0
     entry['last_activity'] = last.get('ts') if last else None
+    entry['lanes'] = _lanes(events)
     snapshot = ledger.read_only_snapshot(records)
     tasks = snapshot.get('tasks') or []
     entry['tasks'] = {
@@ -170,6 +176,35 @@ def _from_records(plan_dir, entry):
     entry['orchestration'] = _orchestration(records.contract, current)
     started = any(t.get('status') != 'pending' for t in tasks)
     return started
+
+
+def _lanes(events):
+    """Delegated lanes from the journal (latest record per delegation):
+    open ones first, so a watcher never takes a worker for an orphan."""
+    latest = {}
+    order = []
+    for event in events:
+        if not isinstance(event, dict) or event.get('type') != 'delegation':
+            continue
+        did = event.get('delegation_id')
+        if did not in latest:
+            order.append(did)
+        latest[did] = event
+    lanes = []
+    for did in order:
+        event = latest[did]
+        target = event.get('target')
+        lanes.append({
+            'id': did,
+            'task': event.get('task'),
+            'state': event.get('state'),
+            'transport': event.get('transport'),
+            'kind': event.get('kind'),
+            'pane': target if isinstance(target, str) and _PANE.match(target)
+            else None,
+        })
+    lanes.sort(key=lambda lane: lane['state'] != 'launched')  # stable
+    return lanes[:_MAX_LANES]
 
 
 def _orchestration(contract, current):
@@ -259,6 +294,7 @@ def plan_status(plan_dir, dwp_dir):
         'last_activity': None,
         'journal_seq': None,
         'orchestration': None,
+        'lanes': None,
     }
     try:
         if _contract_pointer(plan_dir):
