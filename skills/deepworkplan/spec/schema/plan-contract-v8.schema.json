@@ -542,7 +542,7 @@
     "autonomy": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The plan's recorded authority for the loop. An absent block means every default: the human is the resolver, the lead is the only promptable pane, nothing is notified, no brain acts, the plan is not queued. Inside a present block every absent key keeps its own default: stall_budget absent = 3 (herdr-peers' MAX_PLAN_PROMPTS); promptable absent = the lead only; notify absent = no target; brain absent = false; queue absent = none. See spec/LOOP_ENGINEERING.md.",
+      "description": "The plan's recorded authority for the loop. An absent block means every default: the human is the resolver, the lead is the only promptable pane, nothing is notified, no brain acts, the plan is not queued. Inside a present block every absent key keeps its own default: stall_budget absent = 3 (herdr-peers' MAX_PLAN_PROMPTS); promptable absent = the lead only; notify absent = no target; brain absent = false; queue absent = none. See spec/LOOP_ENGINEERING.md. appointment absent = forbidden; successor_kinds absent = any kind (leadership policy only; succession panes are never contract data).",
       "properties": {
         "stall_budget": {
           "type": "integer",
@@ -580,6 +580,24 @@
             "none"
           ],
           "description": "How the plan may be started from the queue. Absent = none (not queued)."
+        },
+        "appointment": {
+          "enum": [
+            "allowed",
+            "forbidden"
+          ],
+          "description": "Leadership policy: may a lead be appointed for this plan (herdr-peers still needs its own recorded grant and a human-started daemon with --appoint). Absent = forbidden."
+        },
+        "successor_kinds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$"
+          },
+          "description": "Agent kinds a successor lead may run (a daemon maps them to ak pick --kinds; the account pool is scheduling.pool). Never a pane or an account: succession panes live in herdr-peers' lead record. Absent = any kind."
         }
       }
     }

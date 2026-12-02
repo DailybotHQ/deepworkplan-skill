@@ -58,6 +58,7 @@ if sys.argv[4] == 'orch':
     doc['tasks'][0]['routing'] = {'kind_preference': ['codex', 'claude'], 'vendor': 'different'}
     doc['scheduling']['pool'] = ['claude@work', 'codex@default']
     doc['scheduling']['worker_exhaustion'] = 'repick_any'
+    doc['autonomy'] = {'appointment': 'allowed', 'successor_kinds': ['claude', 'codex']}
 json.dump(doc, open(sys.argv[2], 'w'), indent=2)
 PY
   run python3 "$LEDGER" --plan "$PLAN" materialize --contract "$PLAN/draft.json" --authority bats --mechanism plan_authorship
@@ -251,10 +252,11 @@ EOF
   [ "$(_field PLAN_013_orch 'p["orchestration"]["routing"]["vendor"]')" = "different" ]
   [ "$(_field PLAN_013_orch 'p["orchestration"]["pool"]')" = "['claude@work', 'codex@default']" ]
   [ "$(_field PLAN_013_orch 'p["orchestration"]["worker_exhaustion"]')" = "repick_any" ]
+  [ "$(_field PLAN_013_orch '(p["orchestration"]["appointment"], p["orchestration"]["successor_kinds"])')" = "('allowed', ['claude', 'codex'])" ]
   _close "$T1" "$AC1"
   [ "$(_field PLAN_013_orch 'p["orchestration"]["routing"]')" = "None" ]
   _plan PLAN_014_plain
-  [ "$(_field PLAN_014_plain 'p["orchestration"]')" = "{'pool': None, 'routing': None, 'worker_exhaustion': None}" ]
+  [ "$(_field PLAN_014_plain 'p["orchestration"]')" = "{'appointment': None, 'pool': None, 'routing': None, 'successor_kinds': None, 'worker_exhaustion': None}" ]
   mkdir -p "$DWP/plans/PLAN_legacy"
   printf '# P\n\n- [ ] one\n' > "$DWP/plans/PLAN_legacy/README.md"
   [ "$(_field PLAN_legacy '(p["orchestration"], p["journal_seq"], p["began"])')" = "(None, None, False)" ]

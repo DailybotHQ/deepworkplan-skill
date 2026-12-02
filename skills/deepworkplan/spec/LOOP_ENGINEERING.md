@@ -81,6 +81,8 @@ guess of its own:
 | `notify` | non-empty list of targets | no target (the loop still records) |
 | `brain` | boolean | `false` — no brain may act on this plan |
 | `queue` | `prompt-lead` \| `launch` \| `none` | `none` — the plan is not queued |
+| `appointment` | `allowed` \| `forbidden` | `forbidden` — no lead may be appointed |
+| `successor_kinds` | 1–16 distinct agent kinds | any kind |
 
 A pane address MUST match herdr-peers' exact form
 `(?:local|[A-Za-z0-9][A-Za-z0-9._-]{0,63}):[A-Za-z0-9]{1,32}:[A-Za-z0-9]{1,32}`
@@ -88,6 +90,19 @@ A pane address MUST match herdr-peers' exact form
 argument). An absent block means all five defaults: the human is the
 resolver, the lead is the only promptable pane, nothing is notified, no
 brain acts, the plan is not queued.
+
+### 2.1. Leadership policy, not succession
+
+The contract states leadership **policy** only: whether a lead may be
+appointed (`appointment`) and which agent kinds a successor lead may run
+(`successor_kinds`; the accounts it may use are `scheduling.pool`). It MUST
+NOT carry panes or a succession list: who leads now and who succeeds are
+runtime facts kept in the herdr-peers lead record. `appointment: allowed`
+grants nothing by itself; appointment still needs the human's recorded grant
+on the lead claim and a human-started daemon with `--appoint` (§1.1). A
+daemon reads both fields through the plan status report
+(`PLAN_STATE.md` §9, `orchestration`) and maps `successor_kinds` and the pool
+to its agent pick.
 
 ## 3. Structured blockers
 

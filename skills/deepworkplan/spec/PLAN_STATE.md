@@ -673,8 +673,9 @@ value.
   `began`, `journal_seq` and `last_activity` (the last journal event,
   archives included; `journal_seq` only grows, so a watcher keys transitions
   on it), `handoff.written_at`, and `orchestration` — the current task's
-  `routing`, `scheduling.pool` and `scheduling.worker_exhaustion` as the
-  contract declares them, each `null` when absent. A watcher picks a
+  `routing`, `scheduling.pool`, `scheduling.worker_exhaustion`,
+  `autonomy.appointment` and `autonomy.successor_kinds` as the contract
+  declares them, each `null` when absent. A watcher picks a
   successor from these and never from a guess.
 - **Read-only.** The command takes no lock, repairs nothing and writes
   nothing; a torn journal reads as `unknown` until the next ledger writer

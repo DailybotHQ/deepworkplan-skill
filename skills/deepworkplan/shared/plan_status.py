@@ -185,11 +185,17 @@ def _orchestration(contract, current):
             break
     pool = scheduling.get('pool')
     exhaustion = scheduling.get('worker_exhaustion')
+    autonomy = contract.get('autonomy')
+    autonomy = autonomy if isinstance(autonomy, dict) else {}
+    appointment = autonomy.get('appointment')
+    kinds = autonomy.get('successor_kinds')
     return {
         'routing': routing,
         'pool': list(pool) if isinstance(pool, list) else None,
         'worker_exhaustion': exhaustion if isinstance(exhaustion, str)
         else None,
+        'appointment': appointment if isinstance(appointment, str) else None,
+        'successor_kinds': list(kinds) if isinstance(kinds, list) else None,
     }
 
 

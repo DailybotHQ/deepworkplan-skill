@@ -84,3 +84,21 @@ _action() { python3 "$NEXT" --plan "$PLAN" --nudge --json | python3 -c 'import j
   [[ "$output" == *'"action": "blocked"'* ]] || false
   [[ "$output" == *'"resolver": "lead"'* ]] || false
 }
+
+@test "leadership is policy in the contract; succession panes are never contract data" {
+  flat "$SK/spec/LOOP_ENGINEERING.md" | grep -qF -- '### 2.1. Leadership policy, not succession'
+  flat "$SK/spec/LOOP_ENGINEERING.md" | grep -qF -- 'It MUST NOT carry panes or a succession list'
+  flat "$SK/spec/LOOP_ENGINEERING.md" | grep -qF -- '`appointment: allowed` grants nothing by itself'
+  _plan PLAN_004_lead '{"appointment": "allowed", "successor_kinds": ["codex"]}'
+  PLAN="$REPO/.dwp/plans/PLAN_005_bad"
+  mkdir -p "$PLAN"
+  python3 -c '
+import json, sys
+c = json.load(open(sys.argv[1]))
+c.pop("contract_id", None)
+c["autonomy"] = {"succession": ["local:w1:p1"]}
+json.dump(c, open(sys.argv[2], "w"))' "$REPO/.dwp/plans/PLAN_004_lead/contract.json" "$WORK/bad.json"
+  run python3 "$SK/shared/contract_v6.py" validate-contract "$WORK/bad.json"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"autonomy"* ]] || false
+}

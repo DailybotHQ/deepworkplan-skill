@@ -99,7 +99,9 @@
               "properties": {
                 "routing": { "type": ["object", "null"], "description": "The current task's tasks[].routing as declared." },
                 "pool": { "type": ["array", "null"], "items": { "type": "string" }, "description": "scheduling.pool: the kind@profile names the human consented to." },
-                "worker_exhaustion": { "type": ["string", "null"], "description": "scheduling.worker_exhaustion; null means the recorded default." }
+                "worker_exhaustion": { "type": ["string", "null"], "description": "scheduling.worker_exhaustion; null means the recorded default." },
+                "appointment": { "enum": ["allowed", "forbidden", null], "description": "autonomy.appointment; null means the recorded default (forbidden)." },
+                "successor_kinds": { "type": ["array", "null"], "items": { "type": "string" }, "description": "autonomy.successor_kinds; null means any kind. Never panes: succession lives in herdr-peers' lead record." }
               }
             }
           ]
