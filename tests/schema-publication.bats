@@ -48,8 +48,10 @@ teardown() { rm -rf "$TMPDIR_TEST"; }
     # snapshot with the blocker wired; spec/LOOP_ENGINEERING.md — v8 keeps
     # the v7 manifest line, so no new manifest URL), plus the
     # dwp-plan-status v1 read surface (spec/PLAN_STATE.md §9,
-    # shared/plan_status.py) = twenty-three URLs, all shipped files.
-    [ "$(echo "$urls" | wc -l | tr -d ' ')" -eq 23 ]
+    # shared/plan_status.py), plus the dwp-next-action v1 step
+    # (spec/PLAN_STATE.md §10, shared/next_action.py) = twenty-four URLs,
+    # all shipped files.
+    [ "$(echo "$urls" | wc -l | tr -d ' ')" -eq 24 ]
     while IFS= read -r url; do
         label="${url#*schema/}"; label="${label%%/*}"
         v="${url##*/v}"; v="${v%.json}"

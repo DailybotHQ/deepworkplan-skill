@@ -86,6 +86,9 @@ a valid bounded document is a quiet none; and
 `shared/plan_status.py`, the `dwp-plan-status/v1` report a daemon reads
 (spec/PLAN_STATE.md §9): read-only over every plan's records — no lock, no
 repair, no write, paths relative to `.dwp`; and
+`shared/next_action.py`, the next-action step (`dwp-next-action/v1`,
+spec/PLAN_STATE.md §10): read-only over one plan's records, bounded, ids and
+the contract's gate commands only; and
 `shared/progress_header.py`, the v8 `PROGRESS.md` header writer: it reads
 the plan's records read-only and rewrites only the four header lines under
 the title of that plan's `PROGRESS.md` (atomic; the body below is never

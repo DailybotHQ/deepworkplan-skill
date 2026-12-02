@@ -686,3 +686,24 @@ value.
 - **No disclosure.** Paths are relative to the `.dwp` directory; no secret,
   account or identity leaves the plan records through this report beyond the
   `kind@profile` names the contract itself declares in `scheduling.pool`.
+
+## 10. The next-action step (`dwp-next-action/v1`)
+
+"The plan tool's next-action step" is `shared/next_action.py --plan <plan-dir>
+[--json]`: the one read a looping agent makes when it is told to continue a
+plan (by its own loop, its lead, or a daemon's continue or usage-limit
+prompt), in place of the whole resume flow. It names exactly one action —
+`done`, `blocked` (with `needs`), `accept_handoff` (accept with your own
+pane; `handoff.from_pane` may not), `complete` (criteria satisfied: record the
+invariant observations, then run the ledger's complete), `gate` (run each
+unsatisfied criterion's `check`), `start` (the scheduler's next task), or
+`unknown` (unreadable records, or a plan without a contract: use the resume
+flow). The output conforms to
+[`schema/dwp-next-action-v1.schema.json`](schema/dwp-next-action-v1.schema.json),
+changes only additively within v1, writes nothing, and carries only ids, the
+contract's exact gate commands and the blocker's `needs`. Exit codes: 0 an
+action was reported (`unknown` included), 2 usage or a missing plan folder.
+
+The step adds no authority: every action still runs through the ledger's
+gates, and an agent that has not read the plan this session reads the
+execute contract before its first write.

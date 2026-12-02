@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deepworkplan.com/schema/dwp-next-action/v1.json",
+  "description": "DeepWorkPlan next action, v1 (spec/PLAN_STATE.md section 10): the one action a nudged agent takes next for one plan. Printed only by shared/next_action.py --json. Read-only and bounded: ids, the contract's exact gate commands and the blocker's needs, never plan prose. Changes only additively within v1 (new optional fields, never a removed or retyped field, never a new action value).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "plan", "state", "journal_seq", "action", "task", "criteria", "needs", "blocker", "handoff"],
+  "properties": {
+    "schema": { "const": "https://deepworkplan.com/schema/dwp-next-action/v1.json" },
+    "plan": { "type": "string" },
+    "state": {
+      "enum": ["unknown", "completed", "blocked_human", "blocked_lead", "pending_handoff", "in_progress", "not_started"],
+      "description": "The plan's dwp-plan-status/v1 state."
+    },
+    "journal_seq": { "type": ["integer", "null"], "minimum": 0 },
+    "action": {
+      "enum": ["done", "blocked", "accept_handoff", "complete", "gate", "start", "unknown"],
+      "description": "done: nothing left. blocked: needs says what unblocks it. accept_handoff: accept the packet with your own pane. complete: the criteria are satisfied, record the invariant observations and run the ledger's complete. gate: run each unsatisfied criterion's check. start: start this task. unknown: unreadable records or a plan without a contract; use the resume flow."
+    },
+    "task": { "type": ["string", "null"] },
+    "criteria": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "check", "evidence", "signoff"],
+        "properties": {
+          "id": { "type": "string" },
+          "check": { "type": "string", "maxLength": 1000, "description": "The contract's exact gate command." },
+          "evidence": { "type": "array", "items": { "type": "string" } },
+          "signoff": { "type": "boolean", "description": "Only a human sign-off can close it." }
+        }
+      }
+    },
+    "needs": { "type": ["string", "null"] },
+    "blocker": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["class", "resolver"],
+          "properties": {
+            "class": { "type": ["string", "null"] },
+            "resolver": { "enum": ["human", "lead"] }
+          }
+        }
+      ]
+    },
+    "handoff": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["packet", "from_pane"],
+          "properties": {
+            "packet": { "type": "string" },
+            "from_pane": { "type": ["string", "null"], "description": "The one pane that may not accept it." }
+          }
+        }
+      ]
+    },
+    "error": { "type": "string", "maxLength": 300 }
+  }
+}
