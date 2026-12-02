@@ -169,6 +169,11 @@ def _from_records(plan_dir, entry):
             'since': blocker.get('since'),
         }
         current = blocker.get('task')
+    if entry['blocker'] is None:
+        waiting = _signoff_wait(records.contract, events, tasks, ledger)
+        if waiting is not None:
+            entry['blocker'] = waiting
+            current = waiting['task']
     if current is None:
         current = next((t.get('id') for t in tasks
                         if t.get('status') != 'completed'), None)
@@ -176,6 +181,27 @@ def _from_records(plan_dir, entry):
     entry['orchestration'] = _orchestration(records.contract, current)
     started = any(t.get('status') != 'pending' for t in tasks)
     return started
+
+
+def _signoff_wait(contract, events, tasks, ledger):
+    """A started task whose only unsatisfied criteria close on a human's
+    sign-off alone (asserted evidence) waits on the human: reported as a
+    blocker the human resolves, never as progress or completion."""
+    accepted = {c.get('id'): set(c.get('accepted_evidence') or [])
+                for c in contract['acceptance']['criteria']}
+    for task in tasks:
+        if task.get('status') != 'in_progress':
+            continue
+        open_ids = [s.get('criterion') for s in
+                    ledger.criterion_states(contract, events, task.get('id'))
+                    if not s.get('satisfied')]
+        if open_ids and all(accepted.get(cid) and
+                            accepted[cid] <= {'asserted'} for cid in open_ids):
+            return {'task': task.get('id'), 'class': 'C1',
+                    'resolver': 'human',
+                    'needs': 'sign-off: %s' % ', '.join(open_ids),
+                    'since': None}
+    return None
 
 
 def _lanes(events):
@@ -295,6 +321,7 @@ def plan_status(plan_dir, dwp_dir):
         'journal_seq': None,
         'orchestration': None,
         'lanes': None,
+        'final': False,
     }
     try:
         if _contract_pointer(plan_dir):
@@ -317,6 +344,7 @@ def plan_status(plan_dir, dwp_dir):
         entry['state'] = 'completed'
         entry['current_task'] = None
         entry['blocker'] = None  # a stale record on a finished plan
+        entry['final'] = True
     elif entry['blocker'] is not None:
         entry['state'] = ('blocked_lead'
                           if entry['blocker']['resolver'] == 'lead'

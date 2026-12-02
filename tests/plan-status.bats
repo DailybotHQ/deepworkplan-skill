@@ -54,6 +54,11 @@ for t in doc['tasks']:
 for c in doc['acceptance']['criteria']:
     c.pop('control', None)
     c['accepted_evidence'] = ['observed']
+if sys.argv[4] == 'signoff':
+    first = doc['tasks'][0]['gate_intent'][0]['criterion']
+    for c in doc['acceptance']['criteria']:
+        if c['id'] == first:
+            c['accepted_evidence'] = ['asserted']
 if sys.argv[4] == 'orch':
     doc['tasks'][0]['routing'] = {'kind_preference': ['codex', 'claude'], 'vendor': 'different'}
     doc['scheduling']['pool'] = ['claude@work', 'codex@default']
@@ -146,6 +151,7 @@ print(eval(sys.argv[2]))' "$1" "$2"
   _close "$T2" "$AC2"
   [ "$(_field PLAN_005_done 'p["state"]')" = "completed" ]
   [ "$(_field PLAN_005_done 'p["current_task"]')" = "None" ]
+  [ "$(_field PLAN_005_done 'p["final"]')" = "True" ]
 }
 
 @test "a v5 state.json plan and a README-only plan are read without a contract" {
@@ -310,4 +316,16 @@ print([(i["plan"], i["start"], i["approved"], i["ready"]) for i in q["items"]])'
   [ "$(q)" = "[('PLAN_016_first', 'prompt-lead', True, True), ('PLAN_017_second', 'launch', True, True)]" ]
   printf '{broken' > "$DWP/queue.json"
   [ "$(python3 "$STATUS" --dwp "$DWP" --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["queue"])')" = "None" ]
+}
+
+@test "a task waiting only on a human sign-off is blocked_human, not in progress or final" {
+  _plan PLAN_018_signoff signoff
+  [ "$(_field PLAN_018_signoff '(p["state"], p["final"])')" = "('not_started', False)" ]
+  _ledger start --task "$T1" >/dev/null
+  [ "$(_field PLAN_018_signoff 'p["state"]')" = "blocked_human" ]
+  [ "$(_field PLAN_018_signoff '(p["blocker"]["needs"], p["blocker"]["class"], p["blocker"]["resolver"])')" = "('sign-off: $AC1', 'C1', 'human')" ]
+  [ "$(_field PLAN_018_signoff 'p["current_task"]')" = "$T1" ]
+  run python3 "$SK/shared/next_action.py" --plan "$PLAN" --json
+  [[ "$output" == *'"action": "blocked"'* ]] || false
+  [[ "$output" == *"sign-off: $AC1"* ]] || false
 }

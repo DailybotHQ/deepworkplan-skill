@@ -124,12 +124,15 @@ print(eval(sys.argv[1]))' "$1"
   [ "$(_na 'd["action"]')" = "done" ]
 }
 
-@test "a criterion only a human can close is flagged as a sign-off" {
+@test "a criterion only a human can close is flagged, and waiting on it alone is blocked" {
   _plan PLAN_005_signoff signoff
-  _ledger start --task "$T1" >/dev/null
-  [ "$(_na '(d["criteria"][0]["signoff"], d["criteria"][0]["evidence"])')" = "(True, ['asserted'])" ]
+  [ "$(_na '(d["action"], d["criteria"][0]["signoff"], d["criteria"][0]["evidence"])')" = "('start', True, ['asserted'])" ]
   run python3 "$NEXT" --plan "$PLAN"
   [[ "$output" == *"$AC1: human sign-off (asserted)"* ]] || false
+  _ledger start --task "$T1" >/dev/null
+  run python3 "$NEXT" --plan "$PLAN"
+  [[ "${lines[0]}" == "blocked $T1" ]] || false
+  [[ "$output" == *"needs C1 (human): sign-off: $AC1"* ]] || false
 }
 
 @test "a plan without a contract is unknown (use the resume flow); a completed one is done" {

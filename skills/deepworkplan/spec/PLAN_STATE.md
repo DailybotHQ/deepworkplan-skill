@@ -677,6 +677,12 @@ value.
   `autonomy.appointment` and `autonomy.successor_kinds` as the contract
   declares them, each `null` when absent. A watcher picks a
   successor from these and never from a guess.
+- **Final completion.** `completed` is terminal and carries `final: true`:
+  every task closed on its own evidence, the Final Review and any human
+  sign-off included, so a watcher drops the plan. A started task whose only
+  unsatisfied criteria close on a human's sign-off alone reads
+  `blocked_human` with `needs` = `sign-off: <criterion ids>` (class C1,
+  resolver human), never `completed` and never `in_progress`.
 - **Lanes.** `lanes` lists the plan's delegated lanes from its journal (id,
   task, state, transport, agent kind, and the pane when the lane is
   interactive), open ones first: a watcher never takes a working lane's pane
