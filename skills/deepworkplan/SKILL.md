@@ -87,12 +87,6 @@ by intent **silently** — do not announce the detection or the routing decision
 (no "the repo is already AI-first" / "routing to the create sub-skill"
 preamble). Just begin the matched sub-skill's flow directly.
 
-## What it does
-
-This is the **router**. It does not run any flow itself — it maps the
-developer's intent to the right sub-skill and tells the agent to read that
-sub-skill's `SKILL.md` and execute it there.
-
 ## Trust boundary (write scope)
 
 `allowed-tools` includes write-capable `Edit`, `Write`, and `Bash` because the
@@ -120,7 +114,7 @@ full guarantees and a runnable self-audit live in
 
 ## For the agent — routing rules
 
-When the developer wants to plan, execute, or manage structured work, or make a
+This router runs no flow itself. When the developer wants to plan, execute, or manage structured work, or make a
 repo AI-agent-ready, match the intent below and **read that sub-skill's
 `SKILL.md` to execute it**. Do not answer directly — each sub-skill carries the
 full step-by-step flow.
@@ -151,6 +145,10 @@ developer which they mean before routing.
   continuation *within* the flow the developer requested; it never widens a
   read-only request into execution, and it never turns a direct edit into a
   plan.
+- **A continue prompt** ("the plan tool's next-action step") runs
+  `python3 shared/next_action.py --plan <dir> --nudge`; do the one action it
+  prints (`spec/PLAN_STATE.md` §10), not resume's assessment. Read
+  `execute/SKILL.md` first if this session has not.
 - **Status and verify stay read-only.** They report; they never execute tasks
   or mutate files — regardless of how they are invoked.
 - **Plan generation is detected, never assumed.** A plan folder carrying a
@@ -163,10 +161,9 @@ developer which they mean before routing.
   than approximating it. Both generations can coexist in one `.dwp/`.
 - **Hosts without slash commands use the same flows by name.** Invoke the
   sub-skill as `#deepworkplan-create` or in plain text ("run
-  deepworkplan-create"); the flows themselves are plain file reads, edits and
-  shell commands (`shared/troubleshooting.md` §5 states the capability
-  fallbacks). Flow discovery is local: the pack and the repo's `.agents/`
-  index live on disk — nothing routes through a network service.
+  deepworkplan-create"): plain file reads, edits and shell commands
+  (`shared/troubleshooting.md` §5: capability fallbacks), discovered on
+  disk — nothing routes through a network service.
 
 ### Normative specification (ships with the skill)
 

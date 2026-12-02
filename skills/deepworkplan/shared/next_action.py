@@ -206,8 +206,10 @@ def record_nudge(plan_dir, doc):
 def _text(doc):
     head = '%s %s' % (doc['action'], doc['task'] or '-')
     lines = [head]
+    # every ledger.py / swarm.py command below takes --plan <plan-dir>
     if doc['action'] == 'start':
-        lines.append('  ledger.py start --task %s' % doc['task'])
+        lines.append('  ledger.py start --task %s  (then implement the task)'
+                     % doc['task'])
     if doc['action'] in ('start', 'gate'):
         for c in doc['criteria']:
             if c['signoff']:
@@ -215,6 +217,9 @@ def _text(doc):
                     c['id'], ', '.join(c['evidence'])))
             else:
                 lines.append('  %s: %s' % (c['id'], c['check']))
+                lines.append('    ledger.py gate --task %s --criterion %s '
+                             '--json <the check above as a JSON string>'
+                             % (doc['task'], c['id']))
         lines.append('  then: ledger.py complete --task %s' % doc['task'])
     elif doc['action'] == 'stalled':
         lines.append('  %d continue prompts with no journal progress: record '
