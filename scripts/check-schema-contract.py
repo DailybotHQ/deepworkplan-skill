@@ -625,6 +625,7 @@ def v8_cases(schemas, problems, notes, pack):
                 ("empty routing", lambda c: c["tasks"][0].update(routing={})),
                 ("unknown vendor", lambda c: c["tasks"][0]["routing"].update(vendor="cheapest")),
                 ("unknown size", lambda c: c["tasks"][0]["routing"].update(size="huge")),
+                ("a model name as the class", lambda c: c["tasks"][0]["routing"].update(**{"class": "gpt-5-codex"})),
                 ("duplicate kinds", lambda c: c["tasks"][0]["routing"].update(kind_preference=["codex", "codex"])),
                 ("uppercase kind", lambda c: c["tasks"][0]["routing"].update(kind_preference=["Codex"])),
                 ("unknown exhaustion policy", lambda c: c["scheduling"].update(worker_exhaustion="retry")),

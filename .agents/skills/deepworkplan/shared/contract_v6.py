@@ -866,9 +866,11 @@ def _envelope_errors(doc, errors):
 # v8 orchestration fields (V7_CONTRACT.md section 7): optional, closed, and
 # read by the lead's per-task policy (guide/swarm.md section 17.4). They
 # grant nothing: delegation still needs the agent_delegation grant.
-ROUTING_KEYS = ('kind_preference', 'vendor', 'size')
+ROUTING_KEYS = ('kind_preference', 'vendor', 'size', 'class')
 ROUTING_VENDOR = ('same', 'different', 'any')
 ROUTING_SIZE = ('short', 'long')
+# a task class the developer's model policy maps to a model; never a model name
+ROUTING_CLASS = ('reasoning', 'execution')
 WORKER_EXHAUSTION = ('repick_same_kind', 'repick_any', 'park')
 AGENT_KIND = re.compile(r'^[a-z][a-z0-9-]{0,31}$')
 # kind@profile, profile names only: no dot, so an e-mail address can never
@@ -897,6 +899,9 @@ def _routing_errors(task, path, errors):
         errors.append('%s.vendor: one of %s' % (rpath, ', '.join(ROUTING_VENDOR)))
     if 'size' in routing and routing['size'] not in ROUTING_SIZE:
         errors.append('%s.size: one of %s' % (rpath, ', '.join(ROUTING_SIZE)))
+    if 'class' in routing and routing['class'] not in ROUTING_CLASS:
+        errors.append('%s.class: one of %s (a task class, never a model name)'
+                      % (rpath, ', '.join(ROUTING_CLASS)))
 
 
 def _orchestration_errors(sched, path, errors):
@@ -2053,7 +2058,8 @@ def self_test():
     # v8 orchestration fields (V7_CONTRACT.md section 7): valid on v8 only.
     orch = json.loads(json.dumps(v8))
     orch['tasks'][0]['routing'] = {'kind_preference': ['claude', 'codex'],
-                                   'vendor': 'different', 'size': 'long'}
+                                   'vendor': 'different', 'size': 'long',
+                                   'class': 'reasoning'}
     orch['scheduling'] = {'worker_exhaustion': 'repick_any',
                           'pool': ['claude@work', 'codex@default']}
     probes[0] += 1
@@ -2080,6 +2086,9 @@ def self_test():
                 lambda c: c['tasks'][0]['routing'].update(vendor='cheapest'))),
             ('unknown size', _orch(
                 lambda c: c['tasks'][0]['routing'].update(size='huge'))),
+            ('a model name as the class', _orch(
+                lambda c: c['tasks'][0]['routing'].update(
+                    **{'class': 'gpt-5-codex'}))),
             ('duplicate kinds', _orch(
                 lambda c: c['tasks'][0]['routing'].update(
                     kind_preference=['claude', 'claude']))),

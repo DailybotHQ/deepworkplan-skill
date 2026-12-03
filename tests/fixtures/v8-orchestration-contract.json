@@ -163,7 +163,8 @@
           "codex"
         ],
         "vendor": "any",
-        "size": "long"
+        "size": "long",
+        "class": "reasoning"
       }
     },
     {
@@ -191,5 +192,5 @@
     }
   ],
   "title": "v6 contract schema fixture",
-  "contract_id": "56e6aea80d39c4c32297cb6e520edf89904d7ba112ac32ee58e1a89f9803ebf4"
+  "contract_id": "2267bc9aa87c1e6e7176cc2c6d7c18d7157a64455dfc75cf1255bfbef308fc25"
 }

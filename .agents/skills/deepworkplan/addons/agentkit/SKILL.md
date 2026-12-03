@@ -1,6 +1,6 @@
 ---
 name: deepworkplan-addon-agentkit
-description: Optional DeepWorkPlan addon that integrates coding-agents-kit (the `ak` command, DailybotHQ/coding-agents-kit pinned at v1.5.1, interface 1) as the headless delegation transport - a thin integrator that detects the kit through `ak doctor --json`, offers it (never imposes it) from onboard Phase 7b, documents the install from a clone of the pinned tag plus the kit's install.sh, records the acceptance in the .dwp/config.json addon registry, and maps a v7 plan's delegation operations (launch, observe, collect, cancel) onto one `ak run` per delegate in a dedicated git worktree. Never required, never a conformance gate. The kit launches agents in autonomy by default and its opt-out (--ask or AGENTKIT_PERMISSIONS=ask) always wins; the pack spells no CLI autonomy flag, never passes --auto, and passes --ask always for a read-only delegate and for writing delegates when a plan records the opt-out.
+description: Optional DeepWorkPlan addon that integrates coding-agents-kit (the `ak` command, DailybotHQ/coding-agents-kit pinned at v1.6.0, interface 1) as the headless delegation transport - a thin integrator that detects the kit through `ak doctor --json`, offers it (never imposes it) from onboard Phase 7b, documents the install from a clone of the pinned tag plus the kit's install.sh, records the acceptance in the .dwp/config.json addon registry, and maps a v7 plan's delegation operations (launch, observe, collect, cancel) onto one `ak run` per delegate in a dedicated git worktree. Never required, never a conformance gate. The kit launches agents in autonomy by default and its opt-out (--ask or AGENTKIT_PERMISSIONS=ask) always wins; the pack spells no CLI autonomy flag, never passes --auto, and passes --ask always for a read-only delegate and for writing delegates when a plan records the opt-out.
 version: "8.0.6"
 documentation_url: https://deepworkplan.com/kit/agentkit
 user-invocable: true
@@ -26,7 +26,7 @@ DWP); everything this addon relies on is the kit's frozen **interface 1**
 | Pin | Value |
 |-----|-------|
 | Product | `DailybotHQ/coding-agents-kit` |
-| Tag | `v1.5.1` (autonomy by default since `v0.2.0`; accounts, `ak usage`, `ak pick`, `ak profiles --json`, `--trust-cwd` and the `agentkit-orchestrate` skill since `v0.5.0`; Cursor's Linux login and Claude's `keychain` login kind since `v0.5.1`; a default account per CLI, `AGENTKIT_DEFAULT_PROFILE_<CLI>`, since `v0.5.2`; Codex started with `--no-daemon` when a shared home records a daemon from another machine, since `v0.5.3`; `ak capacity` with its usage cache, `ak lease` and `ak pick --owner` since `v0.6.0`; `ak capacity --self` inside Codex lanes, `ak pick --owner` counting the owner's own leases with `--reuse @profile` for a successor, one account per kind and profile, and Grok folder trust since `v0.6.1`; Antigravity quota and every account listed in `ak usage` since `v0.7.0`; a profile's suffixed credential variable counted as its login since `v0.7.1`; the first stable release, its interface committed to semantic versioning, `v1.0.0`; every profile, `@default` included, its own account inside a devcontainer-kit container, since `v1.0.1`; `ak usage` listing the measurable blocks first since `v1.1.0`; Herdr restoring a pane through `ak` — same account, key and permission posture after a reboot or Herdr restart, `AGENTKIT_HERDR_RESUME=0` turns it off — and `ak last` relaunching the newest session of that directory in any terminal since `v1.2.0`; the daemon-facing surface — `ak pick --kinds KIND,... --json` (pick-v2: the first kind in priority order with a qualifying account, the exact `launch.argv` and `launch.permissions` auto|ask) and the provider-neutral `--model` head flag mapped to each CLI's own (codex `-m`) since `v1.3.0`; `ak update <cli>` — the verified vendor update against the CLI's default home, whatever profile is active (the fix for updaters that resolve relative to a profile CODEX_HOME) — since `v1.4.0`. `ak update` is human-invoked only, never run by a daemon (the kit's SECURITY.md says so); `ak install` and `ak update` keep npm optional dependencies (the platform binary a CLI needs), check that the installed CLI starts and repair it once, and `ak doctor` flags a CLI that does not start, since `v1.5.1`) |
+| Tag | `v1.6.0` (autonomy by default since `v0.2.0`; accounts, `ak usage`, `ak pick`, `ak profiles --json`, `--trust-cwd` and the `agentkit-orchestrate` skill since `v0.5.0`; Cursor's Linux login and Claude's `keychain` login kind since `v0.5.1`; a default account per CLI, `AGENTKIT_DEFAULT_PROFILE_<CLI>`, since `v0.5.2`; Codex started with `--no-daemon` when a shared home records a daemon from another machine, since `v0.5.3`; `ak capacity` with its usage cache, `ak lease` and `ak pick --owner` since `v0.6.0`; `ak capacity --self` inside Codex lanes, `ak pick --owner` counting the owner's own leases with `--reuse @profile` for a successor, one account per kind and profile, and Grok folder trust since `v0.6.1`; Antigravity quota and every account listed in `ak usage` since `v0.7.0`; a profile's suffixed credential variable counted as its login since `v0.7.1`; the first stable release, its interface committed to semantic versioning, `v1.0.0`; every profile, `@default` included, its own account inside a devcontainer-kit container, since `v1.0.1`; `ak usage` listing the measurable blocks first since `v1.1.0`; Herdr restoring a pane through `ak` — same account, key and permission posture after a reboot or Herdr restart, `AGENTKIT_HERDR_RESUME=0` turns it off — and `ak last` relaunching the newest session of that directory in any terminal since `v1.2.0`; the daemon-facing surface — `ak pick --kinds KIND,... --json` (pick-v2: the first kind in priority order with a qualifying account, the exact `launch.argv` and `launch.permissions` auto|ask) and the provider-neutral `--model` head flag mapped to each CLI's own (codex `-m`) since `v1.3.0`; `ak update <cli>` — the verified vendor update against the CLI's default home, whatever profile is active (the fix for updaters that resolve relative to a profile CODEX_HOME) — since `v1.4.0`. `ak update` is human-invoked only, never run by a daemon (the kit's SECURITY.md says so); `ak install` and `ak update` keep npm optional dependencies (the platform binary a CLI needs), check that the installed CLI starts and repair it once, and `ak doctor` flags a CLI that does not start, since `v1.5.1`; native orchestration — `ak ps [--json]` (`sessions-v1`: running sessions joined to their account's cached capacity, `thresholds`, `herdr_server`, `leases`), `ak run <kind> --pick` with `--failover N`, `--fallback KIND,...`, `--owner`, `--exclude`, the declared pool `--only @a,@b` / `AGENTKIT_POOL`, the model policy `--class reasoning|execution` (`models.toml`; deny and floor refuse with exit 2), `ak fanout run` with `--branch-prefix` and `--label` (`fanout-v1`), and the `run-envelope-v1` schema — since `v1.6.0`) |
 | Interface | `1` (`ak doctor --json` → `"interface": 1`) |
 | Registry key | `agentkit` (`.dwp/config.json` → `addons.agentkit`) |
 | Transport | `headless` — provides `subagents`, `cancel_children`, `model_routing`; requires the `agent_delegation` grant |
@@ -116,7 +116,7 @@ Declining is a complete answer.
 ### Step 2 — Install (pinned; point-don't-run by default)
 
 ```
-git clone --branch v1.5.1 https://github.com/DailybotHQ/coding-agents-kit
+git clone --branch v1.6.0 https://github.com/DailybotHQ/coding-agents-kit
 ./coding-agents-kit/install.sh
 ```
 
@@ -131,7 +131,7 @@ re-detect afterwards.
 
 ### Step 3 — Record
 
-`python3 ../../shared/config.py enable agentkit --version v1.5.1 --repo <repo>`.
+`python3 ../../shared/config.py enable agentkit --version v1.6.0 --repo <repo>`.
 Delegation still needs each plan's contract to grant `agent_delegation` —
 enabling the addon grants nothing.
 
@@ -146,6 +146,39 @@ One delegate = one `ak run` in one dedicated worktree
 | observe | `ledger.py delegate observe`; the background process is alive or has exited |
 | collect | on exit read the one JSON object (`exit` 0 → `completed`, otherwise `failed`); `ledger.py delegate collect` with `result_path`; integrate the worktree's diff; run the task's gates here |
 | cancel | send SIGTERM to `ak run` (the kit kills the whole process tree, exit 5); `ledger.py delegate cancel` |
+
+### Step 4b — A v8 plan's orchestration fields (coding-agents-kit `v1.6.0`)
+
+When the contract declares them (`../../spec/V7_CONTRACT.md` §7), a launch
+lets the kit choose the account instead of naming `@<profile>`, and the
+contract — never the lead's taste — decides how:
+
+| Contract field | `ak` flag |
+|----------------|-----------|
+| `tasks[].routing.kind_preference` `[K1, K2, …]` | `ak run K1 --pick`, plus `--fallback K2,…` only under `repick_any` |
+| `tasks[].routing.class` | `--class <reasoning\|execution>` (the developer's `models.toml` names the model; never a model name in the plan) |
+| `scheduling.pool` (`kind@profile`) | `--only @p,…`: the pool's profiles for the kinds this run may use. When that set would admit a pair the pool does not list (the same profile under another kind), run one kind per `ak run`, each with its own `--only`, and no `--fallback` |
+| `scheduling.worker_exhaustion` | `repick_same_kind` → `--failover 1` (to 3); `repick_any` → `--failover` plus `--fallback`; `park` → `--failover 0`, and a spent worker becomes the plan's blocker (C7, resolver lead) |
+| the lead's address | `--owner <lead>`: each attempt holds a lease, released on every way out |
+
+The envelope's `attempts[]` (kind, profile, exit, reason, lease) is the
+lane's record: `delegate collect` keeps it in the result file, and the lane
+table names the account that finally ran. `--pick` never resets a worktree;
+a lane whose worktree changed stops failing over (`failover: cwd changed`).
+
+**Several `parallel_safe` tasks at once.** `ak fanout run --tasks -
+--branch-prefix dwp/<plan> --label <plan> --owner <lead>` (with the same
+`--only`, `--failover`, `--fallback` and `--class` rules) runs one lane per
+task in its own worktree on `dwp/<plan>/<task-id>`. Each lane is still one
+`delegate launch … collect` record. The lead runs every task's gates in its
+worktree and merges only what passes; `ak fanout` never merges, pushes or
+rebases, and `ak fanout clean` removes only what that run proved its own.
+
+**Seeing who runs where.** `ak ps --json` (`sessions-v1`) lists the running
+`ak` sessions with their kind, profile, Herdr pane and their account's cached
+capacity — read-only, no vendor is queried. A lead uses it to see which
+account a pane is on before it picks a successor; it never stands in for the
+agent's own `ak capacity --self` check.
 
 ## Accounts and lanes (coding-agents-kit `v0.5.0` and later)
 
@@ -253,7 +286,7 @@ room once per task boundary with `ak usage <kind> @<profile> --json`.
 ## Validation checklist (component 4 — mirrored from SPEC §8)
 
 1. `SKILL.md`, `SPEC.md`, `addon.json`, `templates/INTEGRATION.md` exist;
-   the descriptor pins `DailybotHQ/coding-agents-kit` `v1.5.1`, interface 1,
+   the descriptor pins `DailybotHQ/coding-agents-kit` `v1.6.0`, interface 1,
    transport `headless`.
 2. Detection is read-only and reports `interface` 1, or one warning.
 3. Install used the pinned tagged clone + `install.sh`; nothing piped.

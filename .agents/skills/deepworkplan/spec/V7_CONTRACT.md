@@ -150,6 +150,7 @@ and every gate still runs in this plan.
 | `tasks[].routing.kind_preference` | 1–8 distinct agent kinds (`claude`, `codex`, …) in priority order | the lead's choice |
 | `tasks[].routing.vendor` | `same` · `different` · `any` (relative to the lead's vendor) | `any` |
 | `tasks[].routing.size` | `short` · `long` (long prefers an account with known capacity) | `short` |
+| `tasks[].routing.class` | `reasoning` · `execution` — a task class, never a model name | the developer's default model |
 | `scheduling.worker_exhaustion` | `repick_same_kind` · `repick_any` · `park` | `repick_same_kind`, then park (C7) when the pool is exhausted |
 | `scheduling.pool` | 1–64 distinct `kind@profile` entries | every `ok` profile the developer's coding-agents-kit lists |
 
@@ -159,6 +160,9 @@ and every gate still runs in this plan.
   allows (`repick_same_kind`: another account of the same kind;
   `repick_any`: also the next kind in `kind_preference`; `park`: no
   failover — the lead records a C7 blocker with the soonest reset).
+  `class` maps to `--class` (coding-agents-kit `v1.6.0`): the developer's
+  `models.toml` names the model per class, and a policy that denies or
+  floors it refuses the launch (exit 2) rather than substituting one.
 - `pool` names **profiles only**. The pattern admits no dot, so an e-mail
   address cannot be recorded; an account id, key or token never belongs in
   a contract. Recording the pool is a human consent point, like the

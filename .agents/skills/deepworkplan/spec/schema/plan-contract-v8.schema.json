@@ -533,6 +533,13 @@
                   "long"
                 ],
                 "description": "long prefers an account with known capacity."
+              },
+              "class": {
+                "enum": [
+                  "reasoning",
+                  "execution"
+                ],
+                "description": "The task class the developer's model policy (coding-agents-kit models.toml) maps to a model: ak --class. Never a model name. Absent = the policy's default model."
               }
             }
           }
