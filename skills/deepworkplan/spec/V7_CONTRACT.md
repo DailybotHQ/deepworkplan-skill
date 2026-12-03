@@ -161,8 +161,9 @@ and every gate still runs in this plan.
   `repick_any`: also the next kind in `kind_preference`; `park`: no
   failover — the lead records a C7 blocker with the soonest reset).
   `class` maps to `--class` (coding-agents-kit `v1.6.0`): the developer's
-  `models.toml` names the model per class, and a policy that denies or
-  floors it refuses the launch (exit 2) rather than substituting one.
+  `models.toml` names the model per class, and a policy that refuses it
+  (deny, floor, or a CLI whose model flag the kit does not know) refuses
+  the launch (exit 2) rather than substituting one.
 - `pool` names **profiles only**. The pattern admits no dot, so an e-mail
   address cannot be recorded; an account id, key or token never belongs in
   a contract. Recording the pool is a human consent point, like the

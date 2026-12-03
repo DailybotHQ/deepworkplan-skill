@@ -167,7 +167,10 @@ lane `v0.6.1`, whose daemon would otherwise hide the account) and prints the dec
 - **Policy, per ready task:** candidates are idle lanes of the needed vendor plus fresh launches
   from `ak pick --owner <lead>`; take the highest ranked; prefer known-capacity accounts for
   long tasks; prefer a different vendor for reviewers; keep writers ≤ qualifying accounts; keep
-  a deputy; never exceed the pool.
+  a deputy; never exceed the pool. A v8 contract's `tasks[].routing` (kinds, vendor, size,
+  `class`), `scheduling.pool` and `scheduling.worker_exhaustion` decide these choices when it
+  declares them (`../spec/V7_CONTRACT.md` §7; the agentkit flags: `../addons/agentkit/SKILL.md`
+  Step 4b).
 - **Pool exhausted:** the swarm parks with the soonest `resets_at` recorded — escalation class
   C7 (AGENT_PROTOCOL §7.5).
 

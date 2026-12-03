@@ -156,7 +156,7 @@ contract — never the lead's taste — decides how:
 | Contract field | `ak` flag |
 |----------------|-----------|
 | `tasks[].routing.kind_preference` `[K1, K2, …]` | `ak run K1 --pick`, plus `--fallback K2,…` only under `repick_any` |
-| `tasks[].routing.class` | `--class <reasoning\|execution>` (the developer's `models.toml` names the model; never a model name in the plan) |
+| `tasks[].routing.class` | `--class <reasoning\|execution>` (the developer's `models.toml` names the model; never a model name in the plan). A policy that refuses it — deny, floor, a guarded table with no model, or a CLI whose model flag the kit does not know (Grok today) — refuses the launch with exit 2, which never fails over: leave such a kind out of `--fallback` for a classed task |
 | `scheduling.pool` (`kind@profile`) | `--only @p,…`: the pool's profiles for the kinds this run may use. When that set would admit a pair the pool does not list (the same profile under another kind), run one kind per `ak run`, each with its own `--only`, and no `--fallback` |
 | `scheduling.worker_exhaustion` | `repick_same_kind` → `--failover 1` (to 3); `repick_any` → `--failover` plus `--fallback`; `park` → `--failover 0`, and a spent worker becomes the plan's blocker (C7, resolver lead) |
 | the lead's address | `--owner <lead>`: each attempt holds a lease, released on every way out |
@@ -168,15 +168,25 @@ a lane whose worktree changed stops failing over (`failover: cwd changed`).
 
 **Several `parallel_safe` tasks at once.** `ak fanout run --tasks -
 --branch-prefix dwp/<plan> --label <plan> --owner <lead>` (with the same
-`--only`, `--failover`, `--fallback` and `--class` rules) runs one lane per
-task in its own worktree on `dwp/<plan>/<task-id>`. Each lane is still one
+`--only`, `--fallback` and `--class` rules) runs one lane per task in its own
+worktree on `dwp/<plan>/<lane-id>`. A fan-out id is lowercase, at most 32
+characters (`^[a-z0-9][a-z0-9-]{0,31}$`; `T-1` is refused, not lowercased), so
+each lane id is the task id lowercased and cut to 32 (`t-publish-schemas`),
+or a short unique id on a collision, and its `delegate launch` record names
+both. Always pass the mapped `--failover`: fan-out's default is `1` (`ak run`'s
+is `0`), and a fan-out lane is rebuilt from the base when it fails over, so
+`park` needs `--failover 0`. A prefix whose branches exist is refused before
+anything is created: clean the earlier run (`ak fanout clean <run-id>`) or
+use a new prefix (`dwp/<plan>/r2`). Each lane is still one
 `delegate launch … collect` record. The lead runs every task's gates in its
 worktree and merges only what passes; `ak fanout` never merges, pushes or
 rebases, and `ak fanout clean` removes only what that run proved its own.
 
 **Seeing who runs where.** `ak ps --json` (`sessions-v1`) lists the running
-`ak` sessions with their kind, profile, Herdr pane and their account's cached
-capacity — read-only, no vendor is queried. A lead uses it to see which
+interactive `ak` sessions with their kind, profile, Herdr pane and their
+account's cached capacity — read-only, no vendor is queried; `ak ps --all
+--json` also lists headless `ak run` lanes (`mode: run`, with `run_id` and
+`owner`), the addon's own delegates. A lead uses it to see which
 account a pane is on before it picks a successor; it never stands in for the
 agent's own `ak capacity --self` check.
 
