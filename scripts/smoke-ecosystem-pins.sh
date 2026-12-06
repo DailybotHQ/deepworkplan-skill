@@ -57,7 +57,7 @@ expected_sums() {  # expected_sums <key>: sha256 of the pinned release's SHA256S
     case "$1" in
         herdr)        echo 03cd67010a81adf0c9916e9952667985c2fc24bbb1f2d5f68359de064af81341 ;;
         agentkit)     echo d3dc0c9a8a24832704a32f76d931565e8482c4d5a486b6529873f18f30e9e097 ;;
-        devcontainer) echo 8926e576e35583f06fc4c5507da7a746ad16363c57a0197ec790d915b5b07a04 ;;
+        devcontainer) echo e050901c72f2dfc67c6a6bc7b57addd3b5a920829a72084892d89e8f46bc9b4e ;;
         vim)          echo 00dc4c4a167c33375f16dcf4e3fbe8621cbae8df1dabaa1076c739e7eb26b218 ;;
         *)            echo "" ;;
     esac

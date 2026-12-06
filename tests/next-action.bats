@@ -44,7 +44,9 @@ doc = json.load(open(sys.argv[1]))
 doc.pop('contract_id', None)
 doc['plan'] = sys.argv[3]
 doc['schema'] = 'https://deepworkplan.com/schema/plan-contract/v8.json'
-doc['invariants'] = [{'id': 'INV-x', 'statement': 'x holds'}] if sys.argv[4] == 'inv' else []
+doc['invariants'] = ([{'id': 'INV-x', 'statement': 'x holds'}] if sys.argv[4] == 'inv' else
+                     [{'id': 'INV-x', 'statement': 'x holds'}, {'id': 'INV-y', 'statement': 'y holds'}]
+                     if sys.argv[4] == 'inv2' else [])
 doc['scope']['allowed_command_classes'] = ['python3']
 doc['scope']['allowed_paths'] = ['src/']
 for t in doc['tasks']:
@@ -312,4 +314,18 @@ PY
     _ledger gate --task "$T1" --criterion "$AC1" --json '"python3 -c \"raise SystemExit(1)\""' >/dev/null 2>&1 || true
   done
   [ "$(python3 "$NEXT" --plan "$PLAN" --nudge --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["action"], d["loop"]["reason"])')" = "stalled stalled" ]
+}
+
+@test "settling part of an owed closure is progress: one of two invariants recorded changes the fingerprint" {
+  _plan PLAN_095_partial inv2
+  _ledger start --task "$T1" >/dev/null
+  _ledger gate --task "$T1" --criterion "$AC1" --json '"python3 -c pass"' >/dev/null
+  for _ in 1 2; do python3 "$NEXT" --plan "$PLAN" --nudge --json >/dev/null; done
+  before="$(_na 'd["progress"]')"
+  _ledger append --type observation --json '{"statement":"INV-x: pass","trust":"asserted"}' >/dev/null
+  # still owed (INV-y), still not completed - yet the fingerprint moved, so
+  # the next nudge starts a fresh count instead of answering stalled
+  [ "$(_na '(d["action"], d["task"])')" = "('complete', '$T1')" ]
+  [ "$(_na 'd["progress"]')" != "$before" ]
+  [ "$(python3 "$NEXT" --plan "$PLAN" --nudge --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["action"], d["nudges"]["count"])')" = "complete 1" ]
 }
