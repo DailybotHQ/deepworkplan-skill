@@ -246,3 +246,14 @@ PY
   [[ "$output" == *'"action": "gate"'* ]] || false
   [[ "$output" != *'"nudges"'* ]] || false
 }
+
+@test "--nudge never counts a pending handoff: it waits on another pane, not on this agent" {
+  _plan PLAN_090_handoff_nudge
+  _ledger start --task "$T1" >/dev/null
+  mkdir -p "$PLAN/analysis_results/handoff"
+  printf '{"task":"%s","reason":"usage_limit","from":{"pane":"w1:p2"}}' "$T1" \
+    > "$PLAN/analysis_results/handoff/20261202T000000000000Z-$T1.json"
+  for _ in 1 2 3 4; do python3 "$NEXT" --plan "$PLAN" --nudge --json >/dev/null; done
+  [ "$(python3 "$NEXT" --plan "$PLAN" --nudge --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["action"], "nudges" in d, d["loop"]["continue"])')" = "accept_handoff False True" ]
+  [ ! -e "$PLAN/analysis_results/loop-nudges.json" ]
+}

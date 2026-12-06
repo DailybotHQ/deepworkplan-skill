@@ -87,9 +87,10 @@ guess of its own:
 A pane address MUST match herdr-peers' exact form
 `(?:local|[A-Za-z0-9][A-Za-z0-9._-]{0,63}):[A-Za-z0-9]{1,32}:[A-Za-z0-9]{1,32}`
 — a machine id never starts with `-` (it is passed to Herdr as an
-argument). An absent block means all five defaults: the human is the
+argument). An absent block means every default: the human is the
 resolver, the lead is the only promptable pane, nothing is notified, no
-brain acts, the plan is not queued.
+brain acts, the plan is not queued, no lane is appointed a lead, and any
+agent kind may succeed it.
 
 ### 2.1. Leadership policy, not succession
 

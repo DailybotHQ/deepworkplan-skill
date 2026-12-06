@@ -88,7 +88,8 @@ a valid bounded document is a quiet none; and
 repair, no write, paths relative to `.dwp`; and
 `shared/next_action.py`, the next-action step (`dwp-next-action/v1`,
 spec/PLAN_STATE.md §10): read-only over one plan's records, bounded, ids and
-the contract's gate commands only; and
+the contract's gate commands only; its one write is `--nudge`'s counter file
+`analysis_results/loop-nudges.json` (atomic, 0600); and
 `shared/loop.sh`, the headless loop driver (guide/loops.md): it runs only the
 agent command the developer gives it after `--`, adds no flag and no
 permission to it, writes nothing itself, and stops on the next-action step's

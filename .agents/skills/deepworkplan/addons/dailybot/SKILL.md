@@ -19,7 +19,7 @@ be AI-first, and it **never blocks** the actual work.
 >
 > The official **Dailybot agent skill** (currently **3.25.1**) already owns
 > install, consent, auth, context detection, the writing style, and the
-> non-blocking guarantee. It exposes **17 coordinated capabilities** (report,
+> non-blocking guarantee. It exposes **18 coordinated capabilities** (report,
 > ask, messages, email, chat, conversations, health, check-ins, kudos, teams,
 > forms, workflows, report channels, per-repo API keys, organization labels,
 > featured stars, and Plan — a Beta workspace surface under `dailybot plan` that

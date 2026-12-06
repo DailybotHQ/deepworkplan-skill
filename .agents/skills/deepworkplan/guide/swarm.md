@@ -205,7 +205,7 @@ herdr-peers `autopilot --handoff` in a release that names it). Reach a safe poin
 `swarm.py handoff write` **once** with your own pane in `from.pane` and the reason you were
 given (`usage_limit`, `capacity_critical`, `context_pressure`, `lead_handover`), hand the
 lead over first when you hold it and the asker named a successor, then stop. The step is done
-when the plan status (`../shared/plan_status.py --json`) reads `pending_handoff` for the plan,
+when the plan status (`../shared/plan_status.py --dwp <dwp-dir> --json`) reads `pending_handoff` for the plan,
 with `handoff.from_pane` equal to your pane and `handoff.written_at` after the ask; a watcher
 judges it from those three fields and never reads the packet. A recorded blocker outranks a
 pending handoff in `state`, so on a blocked plan the watcher reads `handoff.from_pane` and

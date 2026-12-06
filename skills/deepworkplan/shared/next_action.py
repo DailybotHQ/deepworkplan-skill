@@ -193,8 +193,10 @@ def _stall_budget(plan_dir):
 
 def record_nudge(plan_dir, doc):
     """Count this continue prompt; turn the action into `stalled` at the
-    budget. Only plans that could progress are counted."""
-    if doc['action'] in ('done', 'blocked', 'unknown'):
+    budget. Only plans this agent could progress are counted: a pending
+    handoff waits on another pane (the writer may not accept it), so it
+    never turns into a blocker."""
+    if doc['action'] in ('done', 'blocked', 'unknown', 'accept_handoff'):
         return doc
     path = os.path.join(os.path.abspath(plan_dir), NUDGES)
     seq = doc.get('journal_seq')
