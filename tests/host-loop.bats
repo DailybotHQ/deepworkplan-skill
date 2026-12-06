@@ -166,17 +166,21 @@ PY
   [ ! -e "$WORK/prompts.log" ]
 }
 
-@test "loop.sh stops an idle or failing agent at the idle budget (4) and caps iterations (5)" {
+@test "loop.sh stops an idle or failing agent at the idle budget (4), records it, and caps iterations (5)" {
   _plan PLAN_006_idle
   _agent "$WORK/idle" idle
   run bash "$LOOP" --plan "$PLAN" --max-idle 2 -- "$WORK/idle"
   [ "$status" -eq 4 ]
   [ "$(wc -l < "$WORK/prompts.log" | tr -d ' ')" -eq 2 ]
+  # the stall is on the record: the next probe (or a daemon) reads blocked
+  [ "$(_na '(d["action"], d["task"], d["blocker"]["class"], d["loop"]["reason"])')" = "('blocked', '$T1', 'C7', 'blocked')" ]
   rm -f "$WORK/prompts.log"
+  _plan PLAN_006_fail
   _agent "$WORK/fail" fail
   run bash "$LOOP" --plan "$PLAN" --max-idle 2 -- "$WORK/fail"
   [ "$status" -eq 4 ]
   [[ "$output" == *"the agent exited 1"* ]] || false
+  _plan PLAN_006_cap
   _agent "$WORK/agent" work
   run bash "$LOOP" --plan "$PLAN" --max 1 -- "$WORK/agent"
   [ "$status" -eq 5 ]
@@ -201,6 +205,7 @@ PY
 @test "the router, execute and the guide name the host loops and the stop verdict" {
   tr '\n' ' ' < "$SK/SKILL.md" | tr -s ' ' | grep -qF 'a host loop (`/loop`, `/goal`) ends on `loop: stop` (`guide/loops.md`)'
   tr '\n' ' ' < "$SK/execute/v6.md" | tr -s ' ' | grep -qF '`loop: stop` ends the host loop'
+  grep -qF 'next-action step (`next_action.py --nudge`)' "$SK/guide/loops.md"
   for s in 'Claude Code' '`/loop`' 'Codex CLI' '`/goal`' 'shared/loop.sh' 'herdr-peers autopilot' 'claude -p' 'codex exec' 'gemini -p' 'cursor-agent -p' 'ak run claude --pick --' 'Authority does not grow with a loop'; do
     grep -qF -- "$s" "$SK/guide/loops.md" || { echo "missing: $s"; false; }
   done

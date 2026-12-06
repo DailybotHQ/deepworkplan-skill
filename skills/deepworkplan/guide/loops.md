@@ -24,8 +24,8 @@ next_action.py --plan <dir> --nudge
 One prompt works in every host. Name the plan folder:
 
 > Continue the Deep Work Plan `<plan-dir>` in this checkout: run the plan
-> tool's next-action step and do the action it prints, then run it again,
-> until it prints `loop: stop`. On `loop: stop (done)`, finish with the
+> tool's next-action step (`next_action.py --nudge`) and do the action it
+> prints, then run it again, until it prints `loop: stop`. On `loop: stop (done)`, finish with the
 > execute flow's Completion section (receipt, export, Final Review) if it
 > has not run yet. If only the developer can unblock it, record the blocker
 > in the plan state. Then stop.
@@ -46,10 +46,13 @@ One prompt works in every host. Name the plan folder:
 3. **Authority does not grow with a loop.** A loop runs inside the plan's
    recorded authority: gates, approvals, sign-offs and consent still stop it
    (`spec/AGENT_PROTOCOL.md` §7.5). Never skip a gate to keep a loop alive.
-4. **Every firing counts.** `--nudge` counts each continue prompt; firings
+4. **Every firing counts.** Run the step with `--nudge` (the prompt says
+   so): it counts each continue prompt; firings
    that bring no journal progress turn into `stalled` at the plan's
    `autonomy.stall_budget` (default 3), so a loop can never spin
-   (`spec/LOOP_ENGINEERING.md` §3.4).
+   (`spec/LOOP_ENGINEERING.md` §3.4). A stall on `accept_handoff` means
+   no other pane took the packet: record it for the lead
+   (`"resolver": "lead"`, needs: another pane accepts the handoff).
 
 ### 18.3. Per host
 
@@ -87,7 +90,9 @@ bash shared/loop.sh --plan .dwp/plans/PLAN_007_x -- ak run claude --pick --
 ```
 
 It stops on the step's verdict (exit 0 done, 3 blocked, 6 unknown), after
-`--max-idle` runs (default 3) with no journal progress (4), or at `--max`
+`--max-idle` runs (default 3) with no journal progress (4; it records a
+C7 blocker on the plan's next task, so a daemon reading the plan stops
+too), or at `--max`
 iterations (default 25; exit 5). An agent that exits non-zero (a usage
 limit, a crash) counts as a run without progress. The driver adds no
 permission flag: the command line you give, and the plan's contract, are

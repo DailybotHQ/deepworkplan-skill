@@ -155,8 +155,14 @@ def next_action(plan_dir):
         start = ledger.task_start_seq_of(events, task_id)
         if start is None or not ledger.task_complete(contract, events, task_id):
             continue
-        if ledger.invariant_findings(contract, events, start):
+        findings = ledger.invariant_findings(contract, events, start)
+        if findings:
+            failed = [f for f in findings if ' failed (' in f]
             doc.update(action='complete', task=task_id)
+            if failed:
+                # never a fresh `pass` over a recorded fail: fix it first
+                doc['needs'] = ('%s: fix the violation, then record a '
+                                'fresh evaluation' % '; '.join(failed))[:300]
             return doc
     # 2. a started task still short of evidence
     for task_id in tasks:
@@ -193,10 +199,10 @@ def _stall_budget(plan_dir):
 
 def record_nudge(plan_dir, doc):
     """Count this continue prompt; turn the action into `stalled` at the
-    budget. Only plans this agent could progress are counted: a pending
-    handoff waits on another pane (the writer may not accept it), so it
-    never turns into a blocker."""
-    if doc['action'] in ('done', 'blocked', 'unknown', 'accept_handoff'):
+    budget. Only plans that could progress are counted. A pending handoff
+    counts too: any other pane accepts it (progress resets the count), so
+    only its writer, which may not accept it, ever reaches the budget."""
+    if doc['action'] in ('done', 'blocked', 'unknown'):
         return doc
     path = os.path.join(os.path.abspath(plan_dir), NUDGES)
     seq = doc.get('journal_seq')
@@ -269,6 +275,8 @@ def _text(doc):
                      '--task %s, then stop' % (doc['nudges']['count'],
                                                doc['task'] or '<task>'))
     elif doc['action'] == 'complete':
+        if doc.get('needs'):
+            lines.append('  %s' % doc['needs'])
         lines.append('  record each invariant observation, then: '
                      'ledger.py complete --task %s' % doc['task'])
     elif doc['action'] == 'accept_handoff':

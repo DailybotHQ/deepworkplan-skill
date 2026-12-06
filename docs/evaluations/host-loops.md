@@ -33,6 +33,12 @@ export, Final Review), because the prompt then said to stop at
 run the Completion section once if it has not run, then stop. The Codex run
 used that prompt and ran the section.
 
+Both runs used a prompt that named the step without spelling `--nudge`;
+each agent still ran it with `--nudge` (the router's continue rule), and
+both left `analysis_results/loop-nudges.json`. The prompt now spells
+`next_action.py --nudge`, so the stall count does not depend on the
+router being read.
+
 Both runs reported the fixture's third criterion (`AC-prose-only-criterion`,
 bound to no task) as unsatisfied; Codex recorded that closing it needs a
 contract amendment. That comes from the fixture, not the loop.

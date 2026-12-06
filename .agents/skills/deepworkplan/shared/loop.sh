@@ -23,7 +23,8 @@
 # exactly the authority its command line and the plan's contract grant.
 #
 # Exit codes: 0 done . 2 usage . 3 blocked (needs someone; see the plan) .
-# 4 stalled (no journal progress for --max-idle runs, or the step said so) .
+# 4 stalled (no journal progress for --max-idle runs - recorded as a C7
+# blocker on the plan's next task - or the step said so) .
 # 5 --max iterations reached . 6 unknown (use the resume flow).
 set -euo pipefail
 
@@ -34,7 +35,7 @@ MAX_IDLE=3
 DRY_RUN=0
 
 usage() {
-    sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+    sed -n '2,27p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
     exit 2
 }
 
@@ -65,7 +66,7 @@ for arg in "$@"; do
     TEMPLATE+=("$arg")
 done
 
-PROMPT="Continue the Deep Work Plan ${PLAN} in this checkout: run the plan tool's next-action step and do the action it prints, then run it again, until it prints loop: stop. On loop: stop (done), finish with the execute flow's Completion section (receipt, export, Final Review) if it has not run yet. If only the developer can unblock it, record the blocker in the plan state. Then stop."
+PROMPT="Continue the Deep Work Plan ${PLAN} in this checkout: run the plan tool's next-action step (next_action.py --nudge) and do the action it prints, then run it again, until it prints loop: stop. On loop: stop (done), finish with the execute flow's Completion section (receipt, export, Final Review) if it has not run yet. If only the developer can unblock it, record the blocker in the plan state. Then stop."
 
 # One read of the next-action step: "<continue> <reason> <action> <task> <seq>"
 probe() {
@@ -99,7 +100,16 @@ EOF_PROBE
         if [ "$seq" = "$last_seq" ]; then idle=$((idle + 1)); else idle=0; fi
     fi
     [ "$cont" = "yes" ] || finish "$reason"
-    [ "$idle" -lt "$MAX_IDLE" ] || finish stalled
+    if [ "$idle" -ge "$MAX_IDLE" ]; then
+        # the plan records the stall, so a daemon or a fleet view stops too
+        # (spec/LOOP_ENGINEERING.md 3.4); a refused write is reported, never fatal
+        if [ "$task" != "-" ]; then
+            python3 "$HERE/ledger.py" --plan "$PLAN" block --task "$task" --json \
+                "{\"reason\": \"loop.sh: ${MAX_IDLE} agent runs brought no journal progress\", \"needs\": \"someone checks why the agent made no progress (its exit status, usage limit or permissions)\", \"class\": \"C7\", \"resolver\": \"human\"}" >&2 \
+                || echo "loop.sh: could not record the blocker" >&2
+        fi
+        finish stalled
+    fi
     if [ "$i" -ge "$MAX" ]; then
         echo "loop.sh: stopped after $MAX iterations (next: $action $task)" >&2
         exit 5

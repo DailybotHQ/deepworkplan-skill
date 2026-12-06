@@ -247,13 +247,22 @@ PY
   [[ "$output" != *'"nudges"'* ]] || false
 }
 
-@test "--nudge never counts a pending handoff: it waits on another pane, not on this agent" {
+@test "--nudge counts a pending handoff: only its writer, which may not accept it, reaches the budget" {
   _plan PLAN_090_handoff_nudge
   _ledger start --task "$T1" >/dev/null
   mkdir -p "$PLAN/analysis_results/handoff"
   printf '{"task":"%s","reason":"usage_limit","from":{"pane":"w1:p2"}}' "$T1" \
     > "$PLAN/analysis_results/handoff/20261202T000000000000Z-$T1.json"
-  for _ in 1 2 3 4; do python3 "$NEXT" --plan "$PLAN" --nudge --json >/dev/null; done
-  [ "$(python3 "$NEXT" --plan "$PLAN" --nudge --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["action"], "nudges" in d, d["loop"]["continue"])')" = "accept_handoff False True" ]
-  [ ! -e "$PLAN/analysis_results/loop-nudges.json" ]
+  for _ in 1 2; do python3 "$NEXT" --plan "$PLAN" --nudge --json >/dev/null; done
+  [ "$(python3 "$NEXT" --plan "$PLAN" --nudge --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["action"], d["handoff"]["from_pane"], d["loop"]["reason"])')" = "stalled w1:p2 stalled" ]
+}
+
+@test "an invariant whose latest evaluation failed says what to fix before complete" {
+  _plan PLAN_091_inv_fail inv
+  _ledger start --task "$T1" >/dev/null
+  _ledger gate --task "$T1" --criterion "$AC1" --json '"python3 -c pass"' >/dev/null
+  _ledger append --type observation --json '{"statement":"INV-x: fail: broke it","trust":"asserted"}' >/dev/null
+  [ "$(_na '(d["action"], d["needs"].startswith("INV-x failed (seq "), d["needs"].endswith("fix the violation, then record a fresh evaluation"))')" = "('complete', True, True)" ]
+  run python3 "$NEXT" --plan "$PLAN"
+  [[ "$output" == *"fix the violation, then record a fresh evaluation"* ]] || false
 }
