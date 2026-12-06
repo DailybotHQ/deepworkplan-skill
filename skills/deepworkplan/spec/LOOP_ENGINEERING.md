@@ -176,7 +176,11 @@ human's.
 A lead or lane that receives continue prompts — its own loop's, its lead's
 or a daemon's — MUST NOT spin. Each prompt runs the next-action step with
 `--nudge` (`PLAN_STATE.md` §10), which counts consecutive prompts at the
-same `journal_seq`; any journal progress resets the count. When the count
+same progress fingerprint (`progress` in the step's output: the plan's
+state, tasks started and closed, criteria satisfied, blocker and handoff);
+any real progress resets the count. A refused completion or a failing gate
+run appends to the journal but is not progress, so a loop retrying it
+stalls instead of spinning. When the count
 reaches the contract's `autonomy.stall_budget` (absent: 3) the step answers
 `stalled`, and the agent MUST record a blocker through the ledger (§3.1:
 class, resolver, one-line `needs`) and stop. The plan then reads

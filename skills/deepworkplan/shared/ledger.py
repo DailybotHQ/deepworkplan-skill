@@ -714,6 +714,25 @@ def task_complete(contract, events, task_id):
                for state in criterion_states(contract, events, task_id))
 
 
+def completion_findings(contract, events, task_id):
+    """Why ``complete_task`` would still refuse a task whose criteria are
+    satisfied: declared invariants not verified since its start, and
+    delegations still open. Read-only; the one predicate plan_status and
+    next_action share with the writer's guarded closure."""
+    findings = list(invariant_findings(
+        contract, events, task_start_seq_of(events, task_id)))
+    latest = {}
+    for event in events:
+        if isinstance(event, dict) and event.get('type') == 'delegation' \
+                and event.get('task') == task_id:
+            latest[event.get('delegation_id')] = event
+    still_open = sorted(str(did) for did, ev in latest.items()
+                        if ev.get('state') == 'launched')
+    if still_open:
+        findings.append('delegation(s) still open: %s' % ', '.join(still_open))
+    return findings
+
+
 def snapshot_bytes(state):
     """The exact bytes ``project`` writes for a snapshot document."""
     return json.dumps(state, sort_keys=True, indent=2) + '\n'

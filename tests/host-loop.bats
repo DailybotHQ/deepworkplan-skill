@@ -53,6 +53,9 @@ for t in doc['tasks']:
 for c in doc['acceptance']['criteria']:
     c.pop('control', None)
     c['accepted_evidence'] = ['observed']
+import os
+if os.environ.get('STALL_BUDGET'):
+    doc['autonomy'] = {'stall_budget': int(os.environ['STALL_BUDGET'])}
 if sys.argv[4] == 'signoff':
     first = doc['tasks'][0]['gate_intent'][0]['criterion']
     for c in doc['acceptance']['criteria']:
@@ -217,4 +220,40 @@ PY
   run bash "$LOOP" --plan "$PLAN" --max 1 -- "$WORK/agent" -p {prompt} --tools "A,B"
   [ "$status" -eq 5 ]
   grep -q "^-p Continue the Deep Work Plan $PLAN .* record the blocker in the plan state. Then stop. --tools A,B$" "$WORK/prompts.log"
+}
+
+@test "loop.sh routes an idle stall on a pending handoff to the lead" {
+  _plan PLAN_009_handoff_idle
+  _ledger start --task "$T1" >/dev/null
+  mkdir -p "$PLAN/analysis_results/handoff"
+  printf '{"task":"%s","reason":"usage_limit","from":{"pane":"w1:p2"}}' "$T1" \
+    > "$PLAN/analysis_results/handoff/20261202T000000000000Z-$T1.json"
+  _agent "$WORK/idle" idle
+  run bash "$LOOP" --plan "$PLAN" --max-idle 2 -- "$WORK/idle"
+  [ "$status" -eq 4 ]
+  [ "$(_na '(d["action"], d["blocker"]["resolver"], d["needs"])')" = "('blocked', 'lead', 'another pane accepts the pending handoff')" ]
+}
+
+@test "loop.sh's idle budget defaults to the plan's autonomy.stall_budget" {
+  STALL_BUDGET=5 _plan PLAN_010_budget
+  _agent "$WORK/idle" idle
+  run bash "$LOOP" --plan "$PLAN" -- "$WORK/idle"
+  [ "$status" -eq 4 ]
+  [ "$(wc -l < "$WORK/prompts.log" | tr -d ' ')" -eq 5 ]
+}
+
+@test "outside Herdr each loop.sh run is its own session, so the next run accepts the last one's handoff" {
+  _plan PLAN_011_session
+  _ledger start --task "$T1" >/dev/null
+  cat > "$WORK/sess" <<SH
+#!/usr/bin/env bash
+printf '%s\n' "\$DWP_LOOP_SESSION" >> "$WORK/sessions.log"
+SH
+  chmod +x "$WORK/sess"
+  run env -u HERDR_PANE_ID bash "$LOOP" --plan "$PLAN" --max 2 --max-idle 9 -- "$WORK/sess"
+  [ "$status" -eq 5 ]
+  [ "$(sort -u "$WORK/sessions.log" | wc -l | tr -d ' ')" -eq 2 ]
+  grep -qE '^loop:[0-9]+-1$' "$WORK/sessions.log"
+  # swarm.py takes the session as the caller's pane
+  [ "$(cd "$SK/shared" && DWP_LOOP_SESSION='loop:7-2' HERDR_PANE_ID= python3 -c 'import swarm; print(swarm.caller_pane())')" = "loop:7-2" ]
 }

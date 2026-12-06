@@ -15,7 +15,7 @@
     "journal_seq": { "type": ["integer", "null"], "minimum": 0 },
     "action": {
       "enum": ["done", "blocked", "accept_handoff", "complete", "gate", "start", "stalled", "unknown"],
-      "description": "done: nothing left. blocked: needs says what unblocks it. accept_handoff: accept the packet with your own pane. complete: the criteria are satisfied, record the invariant observations and run the ledger's complete. gate: run each unsatisfied criterion's check. start: start this task. stalled (with --nudge only): the stall_budget-th continue prompt with no journal progress; record a blocker and stop. unknown: unreadable records or a plan without a contract; use the resume flow."
+      "description": "done: nothing left. blocked: needs says what unblocks it. accept_handoff: accept the packet with your own pane. complete: the criteria are satisfied, record the invariant observations and run the ledger's complete. gate: run each unsatisfied criterion's check. start: start this task. stalled (with --nudge only): the stall_budget-th continue prompt with no plan progress (the same progress fingerprint); record a blocker and stop. unknown: unreadable records or a plan without a contract; use the resume flow."
     },
     "task": { "type": ["string", "null"] },
     "criteria": {
@@ -72,6 +72,11 @@
         "count": { "type": "integer", "minimum": 1 },
         "budget": { "type": "integer", "minimum": 1 }
       }
+    },
+    "progress": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "An opaque fingerprint of the plan's real progress (state, tasks started, criteria satisfied, tasks closed, blocker, handoff). A stall is a run of continue prompts with the same fingerprint; refusals and failing gate runs do not change it. Compare for equality only."
     },
     "loop": {
       "type": "object",

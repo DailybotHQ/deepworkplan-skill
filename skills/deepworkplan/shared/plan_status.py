@@ -154,6 +154,14 @@ def _from_records(plan_dir, entry):
     entry['lanes'] = _lanes(events)
     snapshot = ledger.read_only_snapshot(records)
     tasks = snapshot.get('tasks') or []
+    if entry['generation'] == 'v8':
+        # a v8 task is closed only when the guarded closure would pass too
+        # (invariants verified since its start, no delegation open): a plan
+        # never reads completed with its completion check still owed
+        for t in tasks:
+            if t.get('status') == 'completed' and ledger.completion_findings(
+                    records.contract, events, t.get('id')):
+                t['status'] = 'in_progress'
     entry['tasks'] = {
         'total': len(tasks),
         'completed': sum(1 for t in tasks if t.get('status') == 'completed'),

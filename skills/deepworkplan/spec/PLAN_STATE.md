@@ -730,6 +730,15 @@ withheld, never clipped) and the blocker's `needs`; a plan whose live
 contract no approval cites answers `blocked` (C1, human). Exit codes: 0 an
 action was reported (`unknown` included), 2 usage or a missing plan folder.
 
+Every report also carries `progress`, an opaque fingerprint of real progress
+(state, tasks started and closed, criteria satisfied, blocker, handoff) that
+`--nudge` and `shared/loop.sh` compare to detect a stall; compare it for
+equality only. For a v8 plan a task counts as closed — in this report and in
+§9's `tasks.completed`, `state: completed` and `final` — only when the
+ledger's guarded closure would also pass (`ledger.completion_findings`:
+invariants verified since its start, no delegation still open); until then
+the step answers `complete` with `needs` naming what is owed.
+
 Every report carries the host-loop verdict `loop`: `{"continue": true,
 "reason": null}` while an agent can act, and `{"continue": false, "reason":
 <action>}` exactly when the action is `done`, `blocked`, `stalled` or
