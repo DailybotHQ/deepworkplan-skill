@@ -11,6 +11,17 @@ the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 > hand-written part is an optional `## [Unreleased]` block above the newest
 > version: the next stable release folds its body into its own section.
 
+## [8.1.4] — 2026-12-06
+
+### Changes
+
+- Merge pull request #117 from DailybotHQ/chore/pin-addon-patches
+- fix(shared): count each open delegation as its own owed closure item
+- chore(addon): pin herdr-peers v2.4.2 - the wave's final pins
+- chore(addon): pin devcontainer-kit v1.5.0
+- chore(addon): pin coding-agents-kit v1.6.1 and deepworkplan-vim v1.1.2
+
+
 ## [8.1.3] — 2026-12-06
 
 ### Changes
