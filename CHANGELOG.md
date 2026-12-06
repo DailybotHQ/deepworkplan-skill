@@ -11,6 +11,16 @@ the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 > hand-written part is an optional `## [Unreleased]` block above the newest
 > version: the next stable release folds its body into its own section.
 
+## [8.1.1] — 2026-12-06
+
+### Changes
+
+- Merge pull request #114 from DailybotHQ/feat/autonomy-audit
+- fix(shared): close the autonomy gaps an unattended loop could hit
+- fix(author): never write the abstract tier as an agent's model
+- chore(addon): pin ai-diff-reviewer v3.4.1
+
+
 ## [8.1.0] — 2026-12-06
 
 ### Changes
