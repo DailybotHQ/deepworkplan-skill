@@ -11,6 +11,43 @@ the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 > hand-written part is an optional `## [Unreleased]` block above the newest
 > version: the next stable release folds its body into its own section.
 
+## [8.1.0] — 2026-12-06
+
+### Changes
+
+- Merge pull request #113 from DailybotHQ/feat/loop-next-level
+- fix(shared): wire the stall rule through every host loop
+- fix(shared): address the self-review of the loop surfaces
+- feat(shared): run a plan to done inside any host loop
+- test(shared): read the nudge file mode portably on Linux and macOS
+- ci: cap the grok self-review at 45 turns
+- chore(addon): pin deepworkplan-vim v1.1.1, ai-diff-reviewer v3.4.0 and agent-skill v3.25.1
+- chore(skill): vendor ai-diff-reviewer v3.4.0 and the Dailybot skill v3.25.1
+- fix(addon): fan-out lane ids, failover defaults and class refusals
+- feat(addon): adopt coding-agents-kit v1.6.0 and herdr-peers v2.4.0
+- fix(shared): next-action never clips a gate command; one sign-off rule
+- chore(skill): refresh the dogfood mirror
+- docs(skill): stable exit codes and pinning for the plan status surface
+- feat(shared): completed is final; a sign-off wait reads blocked_human
+- feat(shared): plan status reports the queue with a ready verdict
+- feat(shared): plan status lists delegated lanes, open first
+- feat(skill): leadership policy in the v8 contract, succession stays runtime
+- perf(skill): a continue turn reads the router, not the resume flow
+- feat(shared): the stall rule - record a blocker instead of spinning
+- feat(skill): a fixed start brief for a daemon-launched first lead
+- feat(shared): the next-action step for a looping agent
+- feat(skill): name the handoff-write step a daemon or lead can ask for
+- feat(shared): plan status reports the fields a loop acts on
+- fix(skill): name only released herdr-peers options; strip real paths in plan_status errors
+- ci: compile plan_status.py on the documented Python floor
+- test(swarm): end-to-end handoff drill on fakes
+- feat(resume): a fixed cold start for agents launched by a lead or the daemon
+- feat(execute): check own capacity whenever ak is on PATH and hand off before the limit
+- feat(create): v8 plans record an Orchestration section
+- feat(skill): optional v8 orchestration fields - task routing, worker exhaustion, account pool
+- feat(shared): add plan_status.py, a read-only dwp-plan-status/v1 report for daemons
+
+
 ## [8.0.6] — 2026-11-19
 
 ### Changes
