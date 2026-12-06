@@ -43,11 +43,26 @@ Both runs reported the fixture's third criterion (`AC-prose-only-criterion`,
 bound to no task) as unsatisfied; Codex recorded that closing it needs a
 contract amendment. That comes from the fixture, not the loop.
 
+## More runs (2026-12-06, PLAN_016)
+
+Same fixture, one throwaway repository per agent, the pack under
+`.agents/skills/deepworkplan` with `.claude`, `.cursor` and `.gemini`
+linked to `.agents`:
+
+| Agent | Command | Result |
+|---|---|---|
+| cursor-agent 2026.11.13 | `cursor-agent -p --force --trust` | exit 0 in 62 s: both tasks, then the receipt, the export and `SECURITY_REVIEW.md`. |
+| agentkit 1.6.0 | `ak run claude --pick --auto --` | exit 0 in 87 s: both tasks and the Completion section (the local AI Diff Reviewer reported not installed). |
+| Antigravity 1.5.9 | `agy --dangerously-skip-permissions -p {prompt}` | exit 0 in 132 s: both tasks, each committed, and the Completion section. |
+| Gemini CLI 0.66.0 | `gemini -p {prompt} --approval-mode yolo` | exit 4 in 12 s: the workspace was not trusted, so the CLI exited 55 three times; the driver stopped and recorded a C7 blocker. |
+| Gemini CLI 0.66.0 | the same with `--skip-trust` | exit 4 in 11 s: the account could not sign in ("This client is no longer supported for Gemini Code Assist for individuals"); the driver stopped the same way. |
+
+In both Gemini runs the driver did what it is for: a CLI that cannot act
+never makes the loop spin, and the plan records why it stopped.
+
 ## Not verified
 
 - Claude Code's interactive `/loop` and Codex's interactive `/goal`: both
   need a live session. The guide's instructions for them rely on the same
   next-action step and stop verdict that the headless runs exercised.
-- `gemini -p`, `cursor-agent -p` and `ak run`: their headless syntax was
-  checked with each CLI's `--help` (gemini 0.66.0, cursor-agent
-  2026.11.13, agentkit 1.6.0); no plan was run through them.
+- A full Gemini CLI run: the account used could not sign in.

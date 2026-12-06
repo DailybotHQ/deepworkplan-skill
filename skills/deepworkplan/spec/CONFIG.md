@@ -33,7 +33,7 @@ Both files share one shape:
 {
   "benchmark": { "enabled": true, "learnings": true },
   "addons": {
-    "ai-diff-reviewer": { "enabled": true, "version": "v3.4.0" },
+    "ai-diff-reviewer": { "enabled": true, "version": "v3.4.1" },
     "herdr":            { "enabled": true, "version": "v2.4.0" },
     "agentkit":         { "enabled": false },
     "devcontainer":     { "enabled": true, "version": "v1.4.4" },

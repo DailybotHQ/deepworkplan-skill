@@ -52,7 +52,7 @@ files already use, and never require a key the repo does not use.
 | `documentation_url` | skill | canonical docs URL; replaces the legacy `homepage` (some harnesses treat `homepage` as a re-fetch source — never use it) |
 | `user-invocable` | skill | `true` makes `/<name>` a slash command where the harness supports it |
 | `allowed-tools` | skill | tool allowlist (e.g. `Bash, Read, Grep, Glob, Edit, Write`) where the harness enforces one |
-| `model` | agent | abstract tier (`light` / `standard` / `heavy`) — never a vendor model ID (see "Model tiers") |
+| `model` | agent | only a value the host harness accepts, mapped from the tier in one place (Claude Code: `inherit`, `sonnet`, `opus`, `haiku`); omit it to inherit the session model. Never the abstract tier itself: the harness reads it as a model name and the agent fails to start (see "Model tiers") |
 | `tools` | agent | the agent's tool list; keep it as narrow as the role allows |
 
 Do not invent harness features: if a field is not already used in this repo (or documented by the
@@ -172,7 +172,8 @@ duplicates of existing skills/agents; agents pinned to vendor model IDs in their
 
 ## Model tiers (for agents)
 
-Skills inherit the session model; agents may pin an abstract tier.
+Skills inherit the session model. Agents record an abstract tier — in the body
+(`**Tier:** standard`) and the catalog, never as the `model:` value.
 
 | Tier | Use for | Examples |
 |------|---------|----------|
@@ -182,7 +183,9 @@ Skills inherit the session model; agents may pin an abstract tier.
 
 How to choose: default to **standard**; drop to **light** only if mechanical and well-specified; raise
 to **heavy** only for deep reasoning or high blast radius. Keep tiers abstract — map them to concrete
-model IDs in the repo's runtime/config, in one place, never inside skill bodies.
+model IDs in the repo's runtime/config, in one place, never inside skill bodies. When you update an
+agent whose `model:` holds a tier (`light` / `standard` / `heavy`), move the tier to the body and drop
+`model:` (or set a harness value): a harness that reads the tier as a model refuses the agent.
 
 ---
 

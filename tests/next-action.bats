@@ -266,3 +266,27 @@ PY
   run python3 "$NEXT" --plan "$PLAN"
   [[ "$output" == *"fix the violation, then record a fresh evaluation"* ]] || false
 }
+
+@test "a v8 plan never reads done while its completion check is owed (invariants since the start)" {
+  _plan PLAN_092_owed inv
+  _ledger start --task "$T1" >/dev/null
+  _ledger gate --task "$T1" --criterion "$AC1" --json '"python3 -c pass"' >/dev/null
+  _ledger start --task "$T2" >/dev/null
+  _ledger gate --task "$T2" --criterion "$AC2" --json '"python3 -c pass"' >/dev/null
+  # every criterion is satisfied, but no invariant was ever evaluated
+  [ "$(_na '(d["action"], d["loop"]["continue"])')" = "('complete', True)" ]
+  run python3 "$SK/shared/plan_status.py" --dwp "$DWP" --plan "$(basename "$PLAN")" --json
+  [ "$(printf '%s' "$output" | python3 -c 'import json,sys; p=json.load(sys.stdin)["plans"][0]; print(p["state"], p["final"])')" = "in_progress False" ]
+  _ledger append --type observation --json '{"statement":"INV-x: pass","trust":"asserted"}' >/dev/null
+  [ "$(_na 'd["action"]')" = "done" ]
+}
+
+@test "a failing gate retried on every prompt is not progress: the loop stalls" {
+  _plan PLAN_093_retry
+  _ledger start --task "$T1" >/dev/null
+  for _ in 1 2; do
+    python3 "$NEXT" --plan "$PLAN" --nudge --json >/dev/null
+    _ledger gate --task "$T1" --criterion "$AC1" --json '"python3 -c \"raise SystemExit(1)\""' >/dev/null 2>&1 || true
+  done
+  [ "$(python3 "$NEXT" --plan "$PLAN" --nudge --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["action"], d["loop"]["reason"])')" = "stalled stalled" ]
+}

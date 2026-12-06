@@ -14,7 +14,7 @@ whole resume flow: one small, bounded read that names exactly one action
     gate            a started task has unsatisfied criteria: run each check
     start           no task is in flight: start the scheduler's next task
     stalled         (--nudge only) this is the stall_budget-th continue
-                    prompt with no journal progress: record a blocker
+                    prompt with no plan progress: record a blocker
                     (class, resolver, needs) through the ledger and stop
     unknown         the records cannot be read, or the plan has no contract
                     (older generations): use the resume flow
@@ -30,7 +30,9 @@ The output carries only ids, the exact gate commands from the contract and
 `needs` - never plan prose - and is bounded. Nothing is written, except that
 --nudge (a continue prompt arrived) keeps one counter file,
 `analysis_results/loop-nudges.json`: consecutive nudges at the same
-journal_seq. Any journal progress resets it (spec/LOOP_ENGINEERING.md 3.4).
+progress fingerprint (tasks started, criteria satisfied, tasks closed,
+blocker, handoff - not the bare journal_seq, which refusals and failing gate
+runs move). Any real progress resets it (spec/LOOP_ENGINEERING.md 3.4).
 
 Stdlib only (Python 3.9+).
 
@@ -89,6 +91,19 @@ def _criteria(contract, events, task_id, ledger, signoff_only):
     return out[:MAX_CRITERIA]
 
 
+def _progress(status, started=None, satisfied=None):
+    """A small fingerprint of real progress: what a stall is measured
+    against. The journal sequence is not enough - a refused complete or a
+    failing gate run appends an event without moving the plan."""
+    handoff = status.get('handoff') or {}
+    blocker = status.get('blocker') or {}
+    tasks = status.get('tasks') or {}
+    return '|'.join(str(part) for part in (
+        status.get('state'), tasks.get('completed'), status.get('current_task'),
+        status.get('approved'), handoff.get('packet'), blocker.get('task'),
+        blocker.get('needs'), started, satisfied))[:200]
+
+
 def next_action(plan_dir):
     here = os.path.dirname(os.path.abspath(__file__))
     if here not in sys.path:
@@ -108,6 +123,7 @@ def next_action(plan_dir):
         'needs': None,
         'blocker': None,
         'handoff': None,
+        'progress': _progress(status),
     }
     state = status['state']
     if state == 'unknown':
@@ -150,19 +166,30 @@ def next_action(plan_dir):
         return doc
     events = records.archived_events() + events
     tasks = [t.get('id') for t in contract.get('tasks', [])]
+    doc['progress'] = _progress(
+        status,
+        started=sum(1 for t in tasks
+                    if ledger.task_start_seq_of(events, t) is not None),
+        satisfied=sum(1 for t in tasks
+                      for c in ledger.criterion_states(contract, events, t)
+                      if c.get('satisfied')))
     # 1. a satisfied task whose completion check would still refuse
     for task_id in tasks:
         start = ledger.task_start_seq_of(events, task_id)
         if start is None or not ledger.task_complete(contract, events, task_id):
             continue
-        findings = ledger.invariant_findings(contract, events, start)
+        findings = ledger.completion_findings(contract, events, task_id)
         if findings:
             failed = [f for f in findings if ' failed (' in f]
+            still_open = [f for f in findings if f.startswith('delegation')]
             doc.update(action='complete', task=task_id)
             if failed:
                 # never a fresh `pass` over a recorded fail: fix it first
                 doc['needs'] = ('%s: fix the violation, then record a '
                                 'fresh evaluation' % '; '.join(failed))[:300]
+            elif still_open:
+                doc['needs'] = ('%s: close or settle them first'
+                                % '; '.join(still_open))[:300]
             return doc
     # 2. a started task still short of evidence
     for task_id in tasks:
@@ -206,12 +233,17 @@ def record_nudge(plan_dir, doc):
         return doc
     path = os.path.join(os.path.abspath(plan_dir), NUDGES)
     seq = doc.get('journal_seq')
+    progress = doc.get('progress')
     count = 1
     try:
         with open(path, encoding='utf-8') as handle:
             prior = json.load(handle)
-        if isinstance(prior, dict) and prior.get('journal_seq') == seq and \
-                isinstance(prior.get('count'), int):
+        # progress is the plan's fingerprint (tasks started, criteria
+        # satisfied, tasks closed, blocker, handoff), never the bare
+        # journal sequence: refusals and failing gate runs move the
+        # sequence without moving the plan
+        if isinstance(prior, dict) and prior.get('progress') == progress \
+                and isinstance(prior.get('count'), int):
             count = prior['count'] + 1
     except (OSError, ValueError):
         pass
@@ -225,7 +257,8 @@ def record_nudge(plan_dir, doc):
                                    prefix='.loop-nudges.', suffix='.tmp')
         try:
             with os.fdopen(fd, 'w', encoding='utf-8') as handle:
-                json.dump({'journal_seq': seq, 'count': count}, handle)
+                json.dump({'journal_seq': seq, 'progress': progress,
+                           'count': count}, handle)
                 handle.write('\n')
             os.replace(tmp, path)
         except BaseException:
@@ -270,7 +303,7 @@ def _text(doc):
                              % (doc['task'], c['id']))
         lines.append('  then: ledger.py complete --task %s' % doc['task'])
     elif doc['action'] == 'stalled':
-        lines.append('  %d continue prompts with no journal progress: record '
+        lines.append('  %d continue prompts with no plan progress: record '
                      'a blocker (class, resolver, needs) with ledger.py block '
                      '--task %s, then stop' % (doc['nudges']['count'],
                                                doc['task'] or '<task>'))

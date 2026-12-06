@@ -1,11 +1,12 @@
 ---
 name: reviewer
 description: Reviews a diff in this skill-pack repo for ship-boundary, frontmatter, bash 3.2, and public-surface violations before commit.
-model: standard
 tools: [Read, Grep, Glob, Bash]
 ---
 
 # Reviewer
+
+**Tier:** standard
 
 ## Role
 

@@ -684,3 +684,13 @@ PYEOF
     [ "$status" -eq 0 ]
     [[ "$output" =~ "Plan: PLAN_new_fixture" ]]
 }
+
+@test "an agent with an abstract tier as model: is an advisory, never a failure" {
+    make_conformant_repo
+    printf -- '---\nname: arch\nmodel: heavy\n---\n\n# Arch\n' > .agents/agents/arch.md
+    printf -- '---\nname: ok\n---\n\n# Ok\n\n**Tier:** light\n' > .agents/agents/ok.md
+    run bash "$CONFORMANCE_SH" --repo-only
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"agents with a tier as model: .agents/agents/arch.md (move the tier"* ]] || false
+    [[ "$output" != *"ok.md"* ]] || false
+}

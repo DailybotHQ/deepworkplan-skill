@@ -289,10 +289,13 @@ def norm_pane(value):
 
 
 def caller_pane(explicit=None):
-    """This session's pane: --pane, else $HERDR_PANE_ID, normalized. Never
-    --by, which only records who accepted. Empty when unknown — callers fail
+    """This session's pane: --pane, else $HERDR_PANE_ID, else
+    $DWP_LOOP_SESSION (one id per agent run that shared/loop.sh starts, so
+    the next run can accept the last one's handoff), normalized. Never --by,
+    which only records who accepted. Empty when unknown — callers fail
     closed."""
-    for value in (explicit, os.environ.get('HERDR_PANE_ID')):
+    for value in (explicit, os.environ.get('HERDR_PANE_ID'),
+                  os.environ.get('DWP_LOOP_SESSION')):
         if norm_pane(value):
             return norm_pane(value)
     return ''

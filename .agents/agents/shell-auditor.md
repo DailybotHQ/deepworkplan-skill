@@ -1,11 +1,12 @@
 ---
 name: shell-auditor
 description: Reviews and fixes the shipped shell scripts for shellcheck cleanliness and bash 3.2 (macOS) compatibility.
-model: light
 tools: [Read, Grep, Glob, Edit, Bash]
 ---
 
 # Shell Auditor
+
+**Tier:** light
 
 ## Role
 

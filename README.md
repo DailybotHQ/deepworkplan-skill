@@ -82,7 +82,7 @@ Existing v7, v6 and v5 plans keep their recorded lifecycle.
   works without them.
 - **Host loops.** A plan runs to done inside the host's own loop: Claude
   Code's `/loop`, Codex's `/goal`, or any CLI's headless mode through
-  `shared/loop.sh` (`claude -p`, `codex exec`, `gemini -p`, `cursor-agent -p`,
+  `shared/loop.sh` (`claude -p`, `codex exec`, `cursor-agent -p`, `agy -p`, `gemini -p`,
   `ak run`). Each turn runs the next-action step, and the loop ends on the
   plan's own `loop: stop` verdict, never on the agent's guess
   ([guide/loops.md](skills/deepworkplan/guide/loops.md)).

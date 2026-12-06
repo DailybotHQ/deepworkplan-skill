@@ -1,11 +1,12 @@
 ---
 name: architect
 description: Plans changes to the skill pack — new sub-skills, addons, presets — respecting the ship boundary and the SKILL.md contract.
-model: heavy
 tools: [Read, Grep, Glob]
 ---
 
 # Architect
+
+**Tier:** heavy
 
 ## Role
 
