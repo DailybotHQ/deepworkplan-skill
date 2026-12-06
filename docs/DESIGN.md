@@ -262,8 +262,8 @@ When the shipped pack under `skills/deepworkplan/` changes on a PR, run
 
 **How addon refresh works.** [`.github/workflows/auto-release.yml`](../.github/workflows/auto-release.yml)
 runs on every merge to `main` and, after cutting the release for this repo,
-resolves the latest published tags of `agent-skill` and `ai-diff-reviewer`
-(via `gh release view`), compares to the vendored `SKILL.md` `version:`, and
+reads the tags the pack pins for `agent-skill` and `ai-diff-reviewer` (each
+addon's `addon.json`), compares to the vendored `SKILL.md` `version:`, and
 if either moved runs:
 
 ```bash
