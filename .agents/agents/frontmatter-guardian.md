@@ -1,11 +1,12 @@
 ---
 name: frontmatter-guardian
 description: Audits and fixes SKILL.md / agent / command frontmatter against this repo's contract and the validator.
-model: light
 tools: [Read, Grep, Glob, Edit, Bash]
 ---
 
 # Frontmatter Guardian
+
+**Tier:** light
 
 ## Role
 

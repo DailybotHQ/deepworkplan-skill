@@ -1,12 +1,16 @@
 ---
 name: <agent-name>
 description: <one line — what this agent specializes in>
-# model/tools are per-harness keys — match the host repo's existing agent files:
-model: <tier: light | standard | heavy>
+# tools/model are per-harness keys — match the host repo's existing agent files.
+# Write `model:` only with a value the host harness accepts (mapped from the tier
+# in one place), or leave it out so the agent inherits the session model. Never
+# put the abstract tier there: a harness reads it as a model name and the agent fails.
 tools: [Read, Grep, Glob, Edit, Write, Bash]
 ---
 
 # <Agent Title>
+
+**Tier:** <light | standard | heavy>
 
 ## Role
 

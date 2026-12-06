@@ -146,6 +146,16 @@ check_repo() {
     fi
   done
 
+  # An agent whose model: holds an abstract tier fails to start in a harness
+  # that reads model: as a model name (author/SKILL.md "Model tiers").
+  local tiered=""
+  if [ -d .agents/agents ]; then
+    tiered="$(grep -lE '^model:[[:space:]]*(light|standard|heavy)[[:space:]]*$' .agents/agents/*.md 2>/dev/null | tr '\n' ' ' || true)"
+  fi
+  if [ -n "$tiered" ]; then
+    warn "agents with a tier as model: ${tiered% } (move the tier to the body; set a harness model or omit model:)"
+  fi
+
   if [ -e .claude ]; then
     pass ".claude resolves"
   else

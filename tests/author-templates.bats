@@ -52,3 +52,11 @@ TEMPLATES_DIR="$AUTHOR_DIR/templates"
     run grep -F "per-harness opt-in" "$AUTHOR_DIR/SKILL.md"
     [ "$status" -eq 0 ] || { echo "opt-in framing missing"; return 1; }
 }
+
+@test "AGENT_TEMPLATE never writes the abstract tier as the model: value" {
+    # A harness (Claude Code) reads `model:` as a model name: `model: heavy` makes
+    # the agent fail to start, so the tier lives in the body.
+    run grep -E "^model:" "$TEMPLATES_DIR/AGENT_TEMPLATE.md"
+    [ "$status" -ne 0 ]
+    grep -qF "**Tier:** <light | standard | heavy>" "$TEMPLATES_DIR/AGENT_TEMPLATE.md"
+}

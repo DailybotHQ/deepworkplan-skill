@@ -1,11 +1,12 @@
 ---
 name: executor
 description: Implements a planned change to the skill pack task-by-task, running the local CI gate after each step.
-model: standard
 tools: [Read, Grep, Glob, Edit, Write, Bash]
 ---
 
 # Executor
+
+**Tier:** standard
 
 ## Role
 
