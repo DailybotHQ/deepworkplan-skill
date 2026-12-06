@@ -91,7 +91,7 @@ def _criteria(contract, events, task_id, ledger, signoff_only):
     return out[:MAX_CRITERIA]
 
 
-def _progress(status, started=None, satisfied=None):
+def _progress(status, started=None, satisfied=None, owed=None):
     """A small fingerprint of real progress: what a stall is measured
     against. The journal sequence is not enough - a refused complete or a
     failing gate run appends an event without moving the plan."""
@@ -101,7 +101,7 @@ def _progress(status, started=None, satisfied=None):
     return '|'.join(str(part) for part in (
         status.get('state'), tasks.get('completed'), status.get('current_task'),
         status.get('approved'), handoff.get('packet'), blocker.get('task'),
-        blocker.get('needs'), started, satisfied))[:200]
+        blocker.get('needs'), started, satisfied, owed))[:200]
 
 
 def next_action(plan_dir):
@@ -172,7 +172,12 @@ def next_action(plan_dir):
                     if ledger.task_start_seq_of(events, t) is not None),
         satisfied=sum(1 for t in tasks
                       for c in ledger.criterion_states(contract, events, t)
-                      if c.get('satisfied')))
+                      if c.get('satisfied')),
+        # what the guarded closure still owes (invariant evaluations, open
+        # delegations): settling one of several is progress too
+        owed=sum(len(ledger.completion_findings(contract, events, t))
+                 for t in tasks
+                 if ledger.task_start_seq_of(events, t) is not None))
     # 1. a satisfied task whose completion check would still refuse
     for task_id in tasks:
         start = ledger.task_start_seq_of(events, task_id)
