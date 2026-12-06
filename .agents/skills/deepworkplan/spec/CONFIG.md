@@ -38,7 +38,7 @@ Both files share one shape:
     "agentkit":         { "enabled": false },
     "devcontainer":     { "enabled": true, "version": "v1.4.4" },
     "vim":              { "enabled": true, "version": "v1.1.1" },
-    "dailybot":         { "enabled": true, "version": "v3.25.1" }
+    "dailybot":         { "enabled": true, "version": "v3.25.2" }
   }
 }
 ```
