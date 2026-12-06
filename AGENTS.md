@@ -268,7 +268,7 @@ The `auto-release.yml` workflow runs on every merge to `main` and:
  https://github.com/DailybotHQ/deepworkplan-skill/tree/vX.Y.Z` into a **temp directory** and asserts
  the installed `version:` matches (never over the dogfood copy).
 6. **Dogfoods addon skills only** — refreshes `.agents/skills/dailybot/` and
- `.agents/skills/ai-diff-reviewer/` to their latest upstream tags (see
+ `.agents/skills/ai-diff-reviewer/` to the tags the pack's descriptors pin (see
  "Vendored agent skills" below).
 7. Creates a GitHub Release with auto-generated notes and the SHA256SUMS
  provenance artifact attached.

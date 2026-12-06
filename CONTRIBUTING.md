@@ -228,7 +228,7 @@ Every merge to `main` triggers `auto-release.yml`, which:
 7. Smoke-tests that the published tag installs via `npx skills add` into a
    **temp directory** (does not overwrite `.agents/skills/deepworkplan/`).
 8. Auto-refreshes only the addon dogfood copies (`.agents/skills/dailybot/`
-   and `.agents/skills/ai-diff-reviewer/`) to their latest upstream tags.
+   and `.agents/skills/ai-diff-reviewer/`) to the tags the pack's descriptors pin.
 9. Creates a GitHub Release with auto-generated notes.
 
 To refresh the `deepworkplan` dogfood mirror after changing

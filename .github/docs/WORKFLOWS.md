@@ -39,8 +39,8 @@ Sequenced steps (a-i below), all in one long-running job on `ubuntu-latest`:
 | e. Commit `chore(release): X.Y.Z [skip ci]` | The `[skip ci]` marker prevents CI from re-running on the release commit |
 | f. Tag `vX.Y.Z` and push | Branch first (`git push origin HEAD:main`), then the annotated tag on its own — a rejected branch push fails **before** the tag exists, so no dangling tag can block future releases. The tag push retries 5× (15s apart): a tag pushed seconds after its commit lands on protected `main` can be rejected with a bare `(failed)` while GitHub processes the commit (observed cutting 7.10.1) |
 | g. **Smoke — published tag installs (temp dir)** | Runs `npx --yes skills add https://github.com/DailybotHQ/deepworkplan-skill/tree/vX.Y.Z --skill deepworkplan --force -y` into an isolated temp directory and asserts `version:` matches. Never installs the tag over `.agents/skills/deepworkplan/` (that mirror is re-synced from this revision in step c) |
-| h. **Dogfood — dailybot** | `DailybotHQ/agent-skill` → `.agents/skills/dailybot/`. Only commits if the upstream tag moved. Non-interactive contract (`--yes` + `-y`) is mandatory — dropping either flag hangs the workflow indefinitely on the CLI's agent-picker prompt |
-| i. **Dogfood — ai-diff-reviewer** | `DailybotHQ/ai-diff-reviewer` → `.agents/skills/ai-diff-reviewer/`. Same non-interactive contract |
+| h. **Dogfood — dailybot** | `DailybotHQ/agent-skill` → `.agents/skills/dailybot/`, at the tag `skills/deepworkplan/addons/dailybot/addon.json` pins (never "latest": a new upstream release cannot turn main red; a pin moves only in a reviewed PR). Only commits if the vendored copy differs from the pin. Non-interactive contract (`--yes` + `-y`) is mandatory — dropping either flag hangs the workflow indefinitely on the CLI's agent-picker prompt |
+| i. **Dogfood — ai-diff-reviewer** | `DailybotHQ/ai-diff-reviewer` → `.agents/skills/ai-diff-reviewer/`, at the tag `skills/deepworkplan/addons/ai-diff-reviewer/addon.json` pins. Same non-interactive contract |
 | j. Create GitHub Release | Uses `gh release create` with auto-generated notes; the release notes include the addon dogfood commits when those skills moved |
 
 ### Failure semantics
@@ -51,7 +51,7 @@ Sequenced steps (a-i below), all in one long-running job on `ubuntu-latest`:
 | Temp-dir smoke `npx skills add` fails, or installed version ≠ tag | **Fails** — the just-published tag must install cleanly for consumers |
 | Any `npx skills add` fails during addon dogfood | **Fails** — a broken upstream tag must never quietly ship inside a release |
 | Version-invariant mismatch after addon install (installed `SKILL.md` `version:` != requested tag) | **Fails** — refuses to commit a misrepresented dogfood snapshot |
-| Upstream `gh release view` fails for one of the two external skills (rate limit, transient outage) | **Fails** — refuses to cut a release whose dogfood snapshot cannot resolve upstream |
+| The pinned tag cannot be read from an addon's `addon.json`, or its install fails (rate limit, transient outage) | **Fails** — refuses to cut a release whose dogfood snapshot cannot match the pin |
 | Tag push rejected | **Retried** 5× every 15s (transient propagation race after the release commit lands on protected `main`; observed cutting 7.10.1, where the same code succeeded for 7.10.0). Still rejected after ~75s → **fails**, with pointers to tag-rulesets / tag-protection settings and the `AUTOMATION_GITHUB_TOKEN` actor's ref-creation rights — the repo holds no record of a tag rule, so a persistent rejection is server-side and needs an admin |
 | Head commit already `chore(release):` OR carries `[skip release]` | Whole workflow skips (loop guard) |
 

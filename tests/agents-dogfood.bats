@@ -153,3 +153,13 @@ setup() {
     [ -n "$written" ]
     [ "$written" = "$supported" ]
 }
+
+@test "auto-release vendors the dailybot and ai-diff-reviewer tags the pack pins, never latest" {
+    # A new upstream release must not turn main red: the dogfood steps read
+    # each addon's addon.json, and no step resolves those repos' latest tag.
+    WF="$REPO_ROOT/.github/workflows/auto-release.yml"
+    grep -qF 'skills/deepworkplan/addons/dailybot/addon.json' "$WF"
+    grep -qF 'skills/deepworkplan/addons/ai-diff-reviewer/addon.json' "$WF"
+    run grep -E 'gh release view --repo DailybotHQ/(agent-skill|ai-diff-reviewer)' "$WF"
+    [ "$status" -ne 0 ]
+}

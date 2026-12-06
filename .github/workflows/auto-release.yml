@@ -348,11 +348,13 @@ jobs:
           fi
           echo "OK: published tag ${NEW_TAG} installs cleanly (temp smoke; repo dogfood untouched)"
 
-      - name: Dogfood — refresh vendored dailybot to latest upstream
-        # Keep the vendored `.agents/skills/dailybot/` at the latest published
-        # tag of `DailybotHQ/agent-skill`. Runs on every release we cut so any
-        # consumer cloning this repo at HEAD picks up the current dailybot
-        # skill alongside the repo-adapted deepworkplan dogfood.
+      - name: Dogfood — refresh vendored dailybot to the pack's pin
+        # Keep the vendored `.agents/skills/dailybot/` at the tag the pack's
+        # own descriptor pins (skills/deepworkplan/addons/dailybot/addon.json),
+        # never at "latest": the pack's exact install pins and this copy must
+        # name one tag (tests/addon-descriptors.bats), and a new upstream
+        # release must not turn main red. A pin moves only in a reviewed PR
+        # that bumps the descriptor; this step then follows it.
         #
         # Third-party upstream: no `sleep 5` here — those tags are stable and
         # already propagated through the API layer, so there's no
@@ -373,12 +375,12 @@ jobs:
           GH_TOKEN: ${{ secrets.AUTOMATION_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          DB_TAG=$(gh release view --repo DailybotHQ/agent-skill --json tagName -q .tagName)
+          DB_TAG=$(python3 -c 'import json; print(json.load(open("skills/deepworkplan/addons/dailybot/addon.json"))["product"]["tag"])')
           if [ -z "$DB_TAG" ]; then
-            echo "::error::Could not resolve latest release for DailybotHQ/agent-skill"
+            echo "::error::Could not read the pinned agent-skill tag from addons/dailybot/addon.json"
             exit 1
           fi
-          echo "::notice::dailybot: latest published release is ${DB_TAG}"
+          echo "::notice::dailybot: the pack pins ${DB_TAG}"
 
           echo "::group::npx skills add https://github.com/DailybotHQ/agent-skill/tree/${DB_TAG} --skill dailybot --force -y"
           npx --yes skills add "https://github.com/DailybotHQ/agent-skill/tree/${DB_TAG}" --skill dailybot --force -y
@@ -400,9 +402,11 @@ jobs:
           git commit -m "chore(release): dogfood vendored dailybot to ${DB_TAG} [skip release]"
           git push origin HEAD:main
 
-      - name: Dogfood — refresh vendored ai-diff-reviewer to latest upstream
-        # Keep the vendored `.agents/skills/ai-diff-reviewer/` at the latest
-        # published tag of `DailybotHQ/ai-diff-reviewer` (marketplace listing:
+      - name: Dogfood — refresh vendored ai-diff-reviewer to the pack's pin
+        # Keep the vendored `.agents/skills/ai-diff-reviewer/` at the tag the
+        # pack's descriptor pins (skills/deepworkplan/addons/ai-diff-reviewer/
+        # addon.json), never at "latest" - see the dailybot step. Upstream
+        # `DailybotHQ/ai-diff-reviewer` (marketplace listing:
         # "AI Diff Reviewer"). This skill powers both the LOCAL review that
         # augments the mandatory DWP Security Review AND — via the
         # `pr-review.yml` workflow — the CI-side review that reads the same
@@ -425,12 +429,12 @@ jobs:
           GH_TOKEN: ${{ secrets.AUTOMATION_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          AIDR_TAG=$(gh release view --repo DailybotHQ/ai-diff-reviewer --json tagName -q .tagName)
+          AIDR_TAG=$(python3 -c 'import json; print(json.load(open("skills/deepworkplan/addons/ai-diff-reviewer/addon.json"))["product"]["tag"])')
           if [ -z "$AIDR_TAG" ]; then
-            echo "::error::Could not resolve latest release for DailybotHQ/ai-diff-reviewer"
+            echo "::error::Could not read the pinned ai-diff-reviewer tag from addons/ai-diff-reviewer/addon.json"
             exit 1
           fi
-          echo "::notice::ai-diff-reviewer: latest published release is ${AIDR_TAG}"
+          echo "::notice::ai-diff-reviewer: the pack pins ${AIDR_TAG}"
 
           echo "::group::npx skills add https://github.com/DailybotHQ/ai-diff-reviewer/tree/${AIDR_TAG} --skill ai-diff-reviewer --force -y"
           npx --yes skills add "https://github.com/DailybotHQ/ai-diff-reviewer/tree/${AIDR_TAG}" --skill ai-diff-reviewer --force -y
