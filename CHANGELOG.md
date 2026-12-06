@@ -11,6 +11,14 @@ the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 > hand-written part is an optional `## [Unreleased]` block above the newest
 > version: the next stable release folds its body into its own section.
 
+## [8.1.3] — 2026-12-06
+
+### Changes
+
+- Merge pull request #116 from DailybotHQ/fix/next-action-needs-and-ready-wording
+- fix(shared): name an owed invariant in needs; state where D3-6 stops
+
+
 ## [8.1.2] — 2026-12-06
 
 ### Changes
