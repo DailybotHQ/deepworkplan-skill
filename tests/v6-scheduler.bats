@@ -181,6 +181,19 @@ _select() {
   grep -q '"rule": "invariant-stale"' <<<"$output"
 }
 
+@test "ready ranks without reading invariants; authorize is the stop (V6_LIFECYCLE.md section 4)" {
+  _approve
+  # no invariant was ever evaluated: the read-only ranking still names the
+  # task - a plan whose boundaries are unevaluated is never undispatchable
+  run python3 "$SCHED" ready "$PLAN"
+  [ "$status" -eq 0 ]
+  grep -q '"task": "T-prepare"' <<<"$output"
+  # the dispatch check is the helper that refuses
+  run _select T-prepare
+  [ "$status" -eq 10 ]
+  grep -q '"rule": "invariant-unevaluated"' <<<"$output"
+}
+
 @test "static walk: approval, fresh invariant, select, start, observed gate" {
   _approve
   _inv

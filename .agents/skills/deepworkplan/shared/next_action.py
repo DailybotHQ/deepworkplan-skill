@@ -190,6 +190,12 @@ def next_action(plan_dir):
             elif still_open:
                 doc['needs'] = ('%s: close or settle them first'
                                 % '; '.join(still_open))[:300]
+            else:
+                # never evaluated, or evaluated only before the task's
+                # start: a consumer that reads only `needs` learns what is
+                # owed instead of calling `complete` to be refused
+                doc['needs'] = ('%s: record each evaluation at or after '
+                                'the task start' % '; '.join(findings))[:300]
             return doc
     # 2. a started task still short of evidence
     for task_id in tasks:
