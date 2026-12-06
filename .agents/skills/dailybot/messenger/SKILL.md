@@ -1,7 +1,7 @@
 ---
 name: dailybot-messenger
 description: Use Dailybot as the agent's messenger to a human — ask the developer or one named teammate one clear question (optionally with 2–6 one-tap options for a decision), wait for the answer, or come back for the reply later, by polling or a signed webhook. Use only when the developer asked for it ("use Dailybot to message me", "ask me on Dailybot before you deploy", "ask Jane on Dailybot whether to merge") or already authorized it for this task. Needs a one-time `dailybot agent connect`, an organization on the new Dailybot, and dailybot-cli >= 3.31.0. Not for status reports (use dailybot-report), channel posts (use dailybot-chat), or reading the team's instructions to agents (use dailybot-messages).
-version: "3.25.1"
+version: "3.25.2"
 documentation_url: https://www.dailybot.com/skill.md
 user-invocable: true
 metadata: {"openclaw":{"emoji":"💬","homepage":"https://dailybot.com","requires":{"anyBins":["dailybot","curl"]},"primaryEnv":"DAILYBOT_API_KEY","install":[{"id":"cli-install-script","kind":"download","url":"https://cli.dailybot.com/install.sh","label":"Install Dailybot CLI (official script — preferred on Linux/macOS)"},{"id":"pip","kind":"pip","package":"dailybot-cli","bins":["dailybot"],"label":"Install Dailybot CLI via pip (fallback if binary fails)"}]}}

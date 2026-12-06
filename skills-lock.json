@@ -9,9 +9,9 @@
       "sourceType": "github"
     },
     "dailybot": {
-      "commit": "afc2b6f1ec0a9f570f5ef4df1e63a147125e124b",
-      "computedHash": "3d241c9140cb6ba9d89f03b1699e64940f39a1f885d64842bb67c00cbffb0821",
-      "ref": "v3.25.1",
+      "commit": "bee73ab6874a8a1f2e0d202b38fa920fa714995e",
+      "computedHash": "f87b420624467a35795b1c79f9ac9061ddf33d9e2bbd3109c36a4c2bb3fdb7ba",
+      "ref": "v3.25.2",
       "skillPath": "skills/dailybot/SKILL.md",
       "source": "DailybotHQ/agent-skill",
       "sourceType": "github"
