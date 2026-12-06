@@ -1,7 +1,7 @@
 ---
 name: dailybot-chat
 description: Send and edit Dailybot bot messages on the team's connected chat platform (Slack, Microsoft Teams, Discord, Google Chat) — to user DMs, channels, or whole teams. Supports report-style threads (one headline + replies, in one call), interactive buttons (approval flows, workflow triggers, modals, callbacks), and editing the parent or any reply afterward. Use when the developer says "send a message to my Slack channel", "ping the team in chat", "post the deploy report to #releases", "send an approval request with buttons", or wants to update a previously sent bot message. Works headless for agents.
-version: "3.23.20"
+version: "3.25.1"
 documentation_url: https://www.dailybot.com/skill.md
 user-invocable: true
 metadata: {"openclaw":{"emoji":"💬","homepage":"https://dailybot.com","requires":{"anyBins":["dailybot","curl"]},"primaryEnv":"DAILYBOT_API_KEY","install":[{"id":"cli-install-script","kind":"download","url":"https://cli.dailybot.com/install.sh","label":"Install Dailybot CLI (official script — preferred on Linux/macOS)"},{"id":"pip","kind":"pip","package":"dailybot-cli","bins":["dailybot"],"label":"Install Dailybot CLI via pip (fallback if binary fails)"}]}}
@@ -144,6 +144,8 @@ command -v dailybot
 ---
 
 ## Step 4A — Send via CLI
+
+> **`bot_message_id` — never invent one.** Omit it for every new message: Dailybot creates the id and returns it. Keep the returned id only to edit that message later (`chat update <id>`, within 72h). A made-up id is refused (`400 unknown_bot_message_id`); to tag a message with your own reference, use `metadata`.
 
 > **Timeout:** Allow at least 30 seconds for CLI commands to complete. Do not use a shorter timeout.
 
@@ -514,7 +516,7 @@ curl -s -X POST https://api.dailybot.com/v1/send-message/ \
 | `platform_settings` | No | Slack-only: `bot_username`, `bot_icon_url`, `bot_icon_emoji`, `is_ephemeral` |
 | `metadata` | No | Arbitrary JSON |
 | `skip_users_on_time_off` | No | Boolean — skip recipients currently on time-off |
-| `bot_message_id` | No | Set to **edit** that message (parent or reply id) |
+| `bot_message_id` | No | **Edit only.** Omit for a new message. Set it to an id a send returned (parent or reply) to edit that message; never invent one — an id Dailybot did not create → `400 unknown_bot_message_id` |
 
 ### Response shape
 
@@ -536,6 +538,7 @@ The CLI translates these to friendly messages automatically. In `--json` mode (o
 | Status | Code | Meaning | Agent behavior |
 |--------|------|---------|----------------|
 | `200`  |  | Success | Surface `bot_message_id` + any `thread_responses` ids. |
+| `400`  | `unknown_bot_message_id` | The `bot_message_id` was not created by Dailybot (a made-up id) | Drop it to send a new message; to edit, use the id a send returned. Never retry with another invented id. |
 | `400`  | `invalid_thread_responses` | Too many (>10), bad structure, or nested targeting | Trim to ≤10 replies, no targeting on replies, retry. |
 | `400`  | `send_as_user_conflict` | `--send-as-user`/`--send-as-me` combined with `--bot-name`/`--bot-icon-*` | Drop the custom-identity flags — the two are mutually exclusive. (Caught client-side.) |
 | `400`  | `send_as_user_invalid_uuid` | `--send-as-user` isn't a valid UUID | Fix the UUID. (Caught client-side before the request.) |

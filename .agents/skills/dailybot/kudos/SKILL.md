@@ -1,7 +1,7 @@
 ---
 name: dailybot-kudos
 description: Give kudos to a teammate or to an entire team via Dailybot to recognize their contributions. Use when the developer wants to thank or recognize one person, or recognize a whole team (e.g. "kudos al equipo Engineering"). Do not use for general progress reports — those go through dailybot-report.
-version: "3.23.20"
+version: "3.25.1"
 documentation_url: https://www.dailybot.com/skill.md
 user-invocable: true
 metadata: {"openclaw":{"emoji":"🏆","homepage":"https://dailybot.com","requires":{"anyBins":["dailybot","curl"]},"primaryEnv":"DAILYBOT_API_KEY","install":[{"id":"cli-install-script","kind":"download","url":"https://cli.dailybot.com/install.sh","label":"Install Dailybot CLI (official script — preferred on Linux/macOS)"},{"id":"pip","kind":"pip","package":"dailybot-cli","bins":["dailybot"],"label":"Install Dailybot CLI via pip (fallback if binary fails)"}]}}
@@ -11,6 +11,8 @@ allowed-tools: Bash, Read, Grep, Glob
 # Dailybot Kudos
 
 > **Requires `dailybot-cli >= 3.9.0`** (the skill-pack baseline). Giving kudos to a user (`--to`) or a team (`--team`), and browsing kudos (`list` / `org` / `wall-of-fame`), are all available. If `dailybot --version` is below 3.9.0, ask the developer to run `dailybot upgrade`. See [`../SKILL.md` § Required Dailybot CLI version](../SKILL.md#required-dailybot-cli-version) for install commands and version-check tooling.
+>
+> **Giving kudos in another member's name** (`--send-as-user`, org admins only) needs **`dailybot-cli >= 3.30.0`**. See [§ Give kudos in another member's name](#give-kudos-in-another-members-name---send-as-user).
 
 You help developers recognize teammates by sending kudos through Dailybot. Kudos are team-visible appreciation messages — the whole team sees them in Dailybot's recognition feed and in connected chat platforms (Slack, Teams, Discord).
 
@@ -23,7 +25,7 @@ Two recipient types are supported:
 
 ## Auth model — API key or login
 
-Kudos commands accept **either** a Bearer login session (`dailybot login`) **or** an org API key (`DAILYBOT_API_KEY`). Kudos are scoped to the acting identity (the server resolves the API key's owner), so they appear as coming from that user.
+Kudos commands accept **either** a Bearer login session (`dailybot login`) **or** an org API key (`DAILYBOT_API_KEY`). Kudos are scoped to the acting identity (the server resolves the API key's owner), so they appear as coming from that user. The one exception is `--send-as-user` (org admins only): the kudos then comes from the named member. See [§ Give kudos in another member's name](#give-kudos-in-another-members-name---send-as-user).
 
 If the developer has only an API key, kudos still work — the CLI falls back to `X-API-KEY`. Prefer `dailybot login` when they want the kudos attributed to their own human account.
 
@@ -313,6 +315,7 @@ dailybot kudos give \
 | `--team` |    | Team UUID. Optional if `--to` is provided. At least one of `--to` / `--team` is required. |
 | `--message` | `-m` | Kudos message (team-visible). Required. |
 | `--value` |   | Optional company value UUID to tag the kudos. |
+| `--send-as-user` |   | Give the kudos in the name of this member (user UUID). **Org admins only**, and only on the developer's explicit request. Needs `dailybot-cli >= 3.30.0`. |
 | `--yes` | `-y` | Skip confirmation prompt. |
 | `--json` |    | Emit machine-readable JSON output. |
 
@@ -338,6 +341,10 @@ The server's `{detail, code}` 4xx shape is surfaced verbatim in `--json` mode as
 | `3`  |              | Not authenticated | Guide through `dailybot login`. |
 | `4`  |              | Self-kudos attempted, or daily kudos limit reached | If self-kudos (single user `--to`), explain it isn't allowed. If daily limit, mention it resets tomorrow. |
 | `6`  |              | Rate limited (60 req/min) | Slow down. Do not retry in a tight loop. |
+| `4`  | `org_admin_required` | `--send-as-user` from a caller who is not an org admin. Nothing was created. | "Giving kudos in someone else's name needs an organization admin. Nothing was sent." Do not retry without the flag unless the developer asks. |
+| `2`  | `send_as_user_invalid_uuid` | `--send-as-user` is not a UUID. | Ask for the member's UUID (`dailybot user list`). |
+| `2`  | `send_as_user_not_found` | No active member of the caller's organization has that UUID. | "That member isn't active in your organization." Confirm the UUID with `dailybot user list`. |
+| `2`  | `send_as_user_conflict` | `send_as_user` was sent together with `by_dailybot` (a body field that credits the kudos to Dailybot itself) or `is_anonymous` (a kudos given in someone's name can't hide its sender). The CLI sends neither. | Remove `by_dailybot` / `is_anonymous` from the body. |
 | (any 4xx) | (other) | Other server error | Surface the `detail` text verbatim. |
 
 ### Safety constraints
@@ -345,6 +352,29 @@ The server's `{detail, code}` 4xx shape is surfaced verbatim in `--json` mode as
 - **No self-kudos to yourself directly.** If the developer asks to give kudos to themselves via `--to`, the CLI rejects it. Explain this and suggest recognizing a teammate instead.
 - **Team kudos to your own team are OK.** The server's `_get_receivers_from_teams` excludes the caller from the expanded membership, so giving kudos to a team you belong to does not trip the self-kudos check. The agent doesn't need to pre-filter — the server is the source of truth.
 - **Daily limit.** Organizations may have a daily kudos limit per user. If hit (exit code `4` with 406 status), inform the developer and move on.
+- **Never give kudos in someone else's name on your own initiative.** `--send-as-user` is only for an explicit request such as *"give Jane kudos from Alex"*. See the next section.
+
+### Give kudos in another member's name (`--send-as-user`)
+
+> **Requires `dailybot-cli >= 3.30.0` and an organization admin** (an org admin's API key, or an org admin's `dailybot login` session). An older CLI doesn't have the flag.
+
+`--send-as-user <user-uuid>` gives the kudos **in the name of that member** instead of the caller. The kudo shows that member as the giver, and every kudos rule applies to **them**: they can't receive their own kudos, and their daily limit is the one counted. The member must be active in the caller's organization. It is the same admin-only parameter as `dailybot chat send --send-as-user`.
+
+**Use it only when the developer explicitly asks** to give kudos on someone else's behalf ("send kudos to Jane from Alex", "give the kudo in Maria's name"). Never pick it on your own, never use it to work around a refusal (self-kudos, daily limit), and never use it to make a kudo look like it came from someone who didn't ask for it.
+
+1. Resolve the member to a UUID (`dailybot user list --json`, match the name client-side) and show the developer the name you matched. The CLI's confirmation also names the member, or says the UUID isn't in the directory.
+2. Confirm with both names: *"Send kudos to Jane Doe **in Alex Admin's name**: '<message>'? (yes/no)"*
+3. Send:
+
+```bash
+dailybot kudos give \
+  --to "Jane Doe" \
+  --message "Thanks for covering the on-call shift!" \
+  --send-as-user <member-uuid> \
+  --yes
+```
+
+The CLI checks the UUID format before calling the API. On success it prints `Given in the name of: <member>` only when the API's answer confirms that member as the giver; otherwise it warns. Surface that warning: the kudos may have been given as the caller. The refusals (`org_admin_required`, `send_as_user_invalid_uuid`, `send_as_user_not_found`, `send_as_user_conflict`) are in the error table above. Without the flag the command behaves exactly as before.
 
 ---
 
@@ -442,6 +472,22 @@ curl -s -X POST \
     "content": "Por el release de auth — equipo enorme."
   }'
 ```
+
+### Send kudos in another member's name (org admins only)
+
+```bash
+curl -s -X POST \
+  -H "X-API-KEY: $DAILYBOT_API_KEY" \
+  -H "Content-Type: application/json" \
+  https://api.dailybot.com/v1/kudos/ \
+  -d '{
+    "receivers": ["<receiver-uuid>"],
+    "content": "Thanks for the help!",
+    "send_as_user": "<giver-uuid>"
+  }'
+```
+
+Same rules as the CLI flag: an org admin's key, an active member, only on the developer's explicit request. Don't add `by_dailybot` (a field that credits the kudos to Dailybot itself) or `is_anonymous` alongside it: a kudos given in someone's name always shows its sender, so either one is `400 send_as_user_conflict`.
 
 ### Send kudos to both (users + teams in one list)
 
