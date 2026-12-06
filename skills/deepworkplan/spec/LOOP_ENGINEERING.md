@@ -183,6 +183,12 @@ class, resolver, one-line `needs`) and stop. The plan then reads
 separate stalled state exists: the blocker is the record. When the agent
 cannot record one, the daemon's own prompt cap stays the backstop.
 
+Host loops are continue prompts too. Each firing of Claude Code's `/loop`,
+each turn of Codex's `/goal`, and each agent run `shared/loop.sh` starts runs the
+step with `--nudge`; the host loop ends on the step's `loop: stop`
+(`PLAN_STATE.md` §10, [`../guide/loops.md`](../guide/loops.md)), so a host
+loop stops on the same record a daemon reads.
+
 ## 4. The plan queue
 
 `.dwp/queue.json`, schema `dwp-queue-v1`. Only the pack (`shared/queue.py`)

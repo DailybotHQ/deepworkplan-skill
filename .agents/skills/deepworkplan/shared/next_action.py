@@ -19,6 +19,13 @@ whole resume flow: one small, bounded read that names exactly one action
     unknown         the records cannot be read, or the plan has no contract
                     (older generations): use the resume flow
 
+Every report also says whether a host loop goes on: `loop` is
+{"continue": true, "reason": null} while there is work an agent can do, and
+{"continue": false, "reason": <action>} on done, blocked, stalled and
+unknown - the one place a loop (Claude Code /loop, Codex /goal, a headless
+shell loop, shared/loop.sh) learns to stop (guide/loops.md). The text form
+ends with `loop: continue` or `loop: stop (<reason>)`.
+
 The output carries only ids, the exact gate commands from the contract and
 `needs` - never plan prose - and is bounded. Nothing is written, except that
 --nudge (a continue prompt arrived) keeps one counter file,
@@ -47,6 +54,9 @@ NUDGES = os.path.join('analysis_results', 'loop-nudges.json')
 DEFAULT_STALL_BUDGET = 3  # spec/LOOP_ENGINEERING.md section 2
 MAX_CRITERIA = 20
 MAX_CHECK = 1000
+# actions that end a host loop: nothing left, only someone else can unblock
+# it, it spun, or the records need the resume flow
+STOP_ACTIONS = ('done', 'blocked', 'stalled', 'unknown')
 
 
 def _criteria(contract, events, task_id, ledger, signoff_only):
@@ -222,6 +232,14 @@ def record_nudge(plan_dir, doc):
     return doc
 
 
+def with_loop(doc):
+    """Attach the host-loop verdict; call last (after record_nudge)."""
+    stop = doc['action'] in STOP_ACTIONS
+    doc['loop'] = {'continue': not stop,
+                   'reason': doc['action'] if stop else None}
+    return doc
+
+
 def _text(doc):
     head = '%s %s' % (doc['action'], doc['task'] or '-')
     lines = [head]
@@ -260,6 +278,11 @@ def _text(doc):
                                               doc['needs']))
     elif doc.get('error'):
         lines.append('  %s' % doc['error'])
+    loop = doc.get('loop') or {}
+    if loop.get('continue'):
+        lines.append('loop: continue')
+    elif loop:
+        lines.append('loop: stop (%s)' % loop.get('reason'))
     return '\n'.join(lines)
 
 
@@ -276,6 +299,7 @@ def main(argv):
     doc = next_action(args.plan)
     if args.nudge:
         doc = record_nudge(args.plan, doc)
+    doc = with_loop(doc)
     if args.json:
         print(json.dumps(doc, indent=2, sort_keys=True))
     else:

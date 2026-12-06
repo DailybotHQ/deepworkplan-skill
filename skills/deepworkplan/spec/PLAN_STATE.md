@@ -730,6 +730,14 @@ withheld, never clipped) and the blocker's `needs`; a plan whose live
 contract no approval cites answers `blocked` (C1, human). Exit codes: 0 an
 action was reported (`unknown` included), 2 usage or a missing plan folder.
 
+Every report carries the host-loop verdict `loop`: `{"continue": true,
+"reason": null}` while an agent can act, and `{"continue": false, "reason":
+<action>}` exactly when the action is `done`, `blocked`, `stalled` or
+`unknown`; the text form ends with `loop: continue` or `loop: stop
+(<reason>)`. A host loop — Claude Code `/loop`, Codex `/goal`, a headless
+shell loop, `shared/loop.sh` — ends on that verdict and on nothing else
+the agent infers ([`../guide/loops.md`](../guide/loops.md)).
+
 The step adds no authority: every action still runs through the ledger's
 gates, and an agent that has not read the plan this session reads the
 execute contract before its first write.

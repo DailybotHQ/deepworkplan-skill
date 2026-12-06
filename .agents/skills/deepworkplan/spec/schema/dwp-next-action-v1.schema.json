@@ -73,6 +73,16 @@
         "budget": { "type": "integer", "minimum": 1 }
       }
     },
+    "loop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["continue", "reason"],
+      "description": "Whether a host loop (Claude Code /loop, Codex /goal, a headless shell loop, shared/loop.sh) goes on (guide/loops.md). continue is false exactly when action is done, blocked, stalled or unknown, and reason then names that action.",
+      "properties": {
+        "continue": { "type": "boolean" },
+        "reason": { "enum": [null, "done", "blocked", "stalled", "unknown"] }
+      }
+    },
     "error": { "type": "string", "maxLength": 300 }
   }
 }

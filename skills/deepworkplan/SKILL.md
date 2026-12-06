@@ -42,8 +42,7 @@ plain install). Before routing anywhere else:
    confirm, objectively, that the repository now meets the standard (AGENTS.md with
    real commands, the `.agents/` catalog, the gitignored `.dwp/`, and so on).
 4. **Then plan and execute.** With the harness in place, create and execute Deep
-   Work Plans (below) — long-horizon, gated, resumable work an agent can run
-   autonomously for hours.
+   Work Plans (below) — gated, resumable work an agent can loop to done.
 
 **If the repository is already AI-first but its harness predates this skill** —
 `AGENTS.md` / `.agents/` exist, yet there is no `DWP standard:` provenance line,
@@ -148,7 +147,8 @@ developer which they mean before routing.
 - **A continue prompt** ("the plan tool's next-action step") runs
   `python3 shared/next_action.py --plan <dir> --nudge`; do the one action it
   prints (`spec/PLAN_STATE.md` §10), not resume's assessment. Read
-  `execute/SKILL.md` first if this session has not.
+  `execute/SKILL.md` first if not yet read; a host loop
+  (`/loop`, `/goal`) ends on `loop: stop` (`guide/loops.md`).
 - **Status and verify stay read-only.** They report; they never execute tasks
   or mutate files — regardless of how they are invoked.
 - **Plan generation is detected, never assumed.** A plan folder carrying a
