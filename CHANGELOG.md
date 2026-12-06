@@ -11,6 +11,14 @@ the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 > hand-written part is an optional `## [Unreleased]` block above the newest
 > version: the next stable release folds its body into its own section.
 
+## [8.1.2] — 2026-12-06
+
+### Changes
+
+- Merge pull request #115 from DailybotHQ/chore/pin-dailybot-3.25.2
+- chore(addon): pin agent-skill v3.25.2
+
+
 ## [8.1.1] — 2026-12-06
 
 ### Changes
