@@ -329,3 +329,30 @@ PY
   [ "$(_na 'd["progress"]')" != "$before" ]
   [ "$(python3 "$NEXT" --plan "$PLAN" --nudge --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["action"], d["nudges"]["count"])')" = "complete 1" ]
 }
+
+@test "each open delegation is its own owed item: closing one of two moves the fingerprint" {
+  _plan PLAN_096_delegations
+  _ledger start --task "$T1" >/dev/null
+  _ledger gate --task "$T1" --criterion "$AC1" --json '"python3 -c pass"' >/dev/null
+  # delegation records as the ledger's delegate writer appends them
+  _deleg() {
+    python3 - "$PLAN/journal.ndjson" "$T1" "$1" "$2" <<'PY'
+import json, sys
+path, task, did, state = sys.argv[1:5]
+events = [json.loads(l) for l in open(path) if l.strip()]
+base = {k: events[-1][k] for k in ('schema', 'plan', 'contract_id')}
+seq = max(e['seq'] for e in events) + 1
+events.append(dict(base, type='delegation', seq=seq, ts='2026-12-02T00:00:%02dZ' % (seq % 60),
+                   actor={'kind': 'agent', 'identity': 'lead'}, task=task,
+                   delegation_id=did, state=state, transport='herdr', kind='codex',
+                   target='local:w2:p1'))
+open(path, 'w').write(''.join(json.dumps(e) + '\n' for e in events))
+PY
+  }
+  _deleg d1 launched; _deleg d2 launched
+  [ "$(_na '(d["action"], d["needs"])')" = "('complete', 'delegation still open: d1; delegation still open: d2: close or settle them first')" ]
+  before="$(_na 'd["progress"]')"
+  _deleg d1 completed
+  [ "$(_na '(d["action"], d["needs"])')" = "('complete', 'delegation still open: d2: close or settle them first')" ]
+  [ "$(_na 'd["progress"]')" != "$before" ]
+}

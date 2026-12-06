@@ -728,8 +728,8 @@ def completion_findings(contract, events, task_id):
             latest[event.get('delegation_id')] = event
     still_open = sorted(str(did) for did, ev in latest.items()
                         if ev.get('state') == 'launched')
-    if still_open:
-        findings.append('delegation(s) still open: %s' % ', '.join(still_open))
+    # one finding per open delegation: closing one of several is progress
+    findings.extend('delegation still open: %s' % did for did in still_open)
     return findings
 
 
