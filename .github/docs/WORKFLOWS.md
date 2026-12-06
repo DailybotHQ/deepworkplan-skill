@@ -51,7 +51,7 @@ Sequenced steps (a-i below), all in one long-running job on `ubuntu-latest`:
 | Temp-dir smoke `npx skills add` fails, or installed version ≠ tag | **Fails** — the just-published tag must install cleanly for consumers |
 | Any `npx skills add` fails during addon dogfood | **Fails** — a broken upstream tag must never quietly ship inside a release |
 | Version-invariant mismatch after addon install (installed `SKILL.md` `version:` != requested tag) | **Fails** — refuses to commit a misrepresented dogfood snapshot |
-| Upstream `gh release view` fails for one of the two external skills (rate limit, transient outage) | **Fails** — refuses to cut a release whose dogfood snapshot cannot resolve upstream |
+| The pinned tag cannot be read from an addon's `addon.json`, or its install fails (rate limit, transient outage) | **Fails** — refuses to cut a release whose dogfood snapshot cannot match the pin |
 | Tag push rejected | **Retried** 5× every 15s (transient propagation race after the release commit lands on protected `main`; observed cutting 7.10.1, where the same code succeeded for 7.10.0). Still rejected after ~75s → **fails**, with pointers to tag-rulesets / tag-protection settings and the `AUTOMATION_GITHUB_TOKEN` actor's ref-creation rights — the repo holds no record of a tag rule, so a persistent rejection is server-side and needs an admin |
 | Head commit already `chore(release):` OR carries `[skip release]` | Whole workflow skips (loop guard) |
 

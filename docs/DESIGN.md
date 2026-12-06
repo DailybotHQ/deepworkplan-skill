@@ -280,8 +280,10 @@ pushes. The `[skip release]` marker prevents an infinite auto-release loop.
 
 **Editing policy.**
 - **Do not** hand-edit `.agents/skills/dailybot/` or `.agents/skills/ai-diff-reviewer/`
-  — the next release will overwrite those. Contribute upstream, land a release
-  there, then this repo's auto-release picks them up.
+  — the next release will overwrite those. Contribute upstream and land a
+  release there, then bump the pin in the addon's `addon.json` (and its exact
+  install pins) in a reviewed PR; auto-release vendors the pinned tag, never
+  the latest one, so a new upstream release alone changes nothing here.
 - **Do** treat `.agents/skills/deepworkplan/` as a generated mirror: refresh it only
   via `scripts/refresh-dogfood-skill.sh` (on a PR, or by the release right
   after stamping `version:`), never by installing a published tag.
