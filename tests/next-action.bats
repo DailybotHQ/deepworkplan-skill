@@ -194,7 +194,7 @@ PY
   [[ "$output" == *'"count": 1'* ]] || false
   [[ "$output" == *'"action": "start"'* ]] || false
   # the counter is the only file --nudge writes, 0600
-  [ "$(stat -f '%Lp' "$PLAN/analysis_results/loop-nudges.json" 2>/dev/null || stat -c '%a' "$PLAN/analysis_results/loop-nudges.json")" = "600" ]
+  [ "$(stat -c '%a' "$PLAN/analysis_results/loop-nudges.json" 2>/dev/null || stat -f '%Lp' "$PLAN/analysis_results/loop-nudges.json")" = "600" ]
 }
 
 @test "--nudge never stalls a plan that is done or already blocked" {
