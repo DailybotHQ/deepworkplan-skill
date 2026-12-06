@@ -34,7 +34,7 @@ Both files share one shape:
   "benchmark": { "enabled": true, "learnings": true },
   "addons": {
     "ai-diff-reviewer": { "enabled": true, "version": "v3.4.1" },
-    "herdr":            { "enabled": true, "version": "v2.4.1" },
+    "herdr":            { "enabled": true, "version": "v2.4.2" },
     "agentkit":         { "enabled": false },
     "devcontainer":     { "enabled": true, "version": "v1.5.0" },
     "vim":              { "enabled": true, "version": "v1.1.2" },
