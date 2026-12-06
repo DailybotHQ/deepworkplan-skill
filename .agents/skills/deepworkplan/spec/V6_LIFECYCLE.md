@@ -97,22 +97,30 @@ recorded authority, never the checks.
 
 ## 4. The execution boundary (normative — A9, D3-6)
 
-Declared invariants are evaluated at execution boundaries — task start,
-gate run and completion — through the shipped helpers, never re-implemented
-in flow prose:
+The execution boundary is enforced by the shipped helpers, never
+re-implemented in flow prose. A declared invariant is evaluated by a
+recorded observation (`AGENT_PROTOCOL.md` §8.3); the helpers that refuse
+on those evaluations are `shared/scheduler.py authorize` and
+`shared/ledger.py complete`. `scheduler.py ready`, `ledger.py start` and
+the gate runner read no invariant, so a task can start before they are
+evaluated, and cannot close — nor can a proposal be authorized — until
+every declared invariant has a passing evaluation in window:
 
 - Dispatch comes from `shared/scheduler.py ready`; the core is read-only
-  and refuses any task whose declared invariants were never evaluated or
-  were evaluated only before the current task start.
+  and ranks by prerequisites and completion. `shared/scheduler.py
+  authorize` refuses any proposal while a declared invariant was never
+  evaluated, was evaluated only before the reference position (the
+  latest `task_start`, else the `approval`) or failed — invariant
+  breaches are stops, never scheduling inputs (D3-6).
 - `observed` gate evidence is minted ONLY by `shared/ledger.py gate`; an
   appended `gate_run` without a runner binding is refused.
 - **Every declared invariant is plan-scoped** (F-03): it holds across the
-  whole plan and is evaluated at each boundary — an observation
-  `INV-<id>: pass` or `INV-<id>: fail: <reason>`. `complete` refuses (and
-  records the refusal) while any invariant's latest evaluation is
-  missing, older than the task's start, or a failure. A property that
-  only some tasks must hold is an acceptance criterion of those tasks,
-  never an invariant.
+  whole plan, and each task's closure needs its own in-window evaluation
+  — an observation `INV-<id>: pass` or `INV-<id>: fail: <reason>`.
+  `complete` refuses (and records the refusal) while any invariant's
+  latest evaluation is missing, older than the task's start, or a
+  failure. A property that only some tasks must hold is an acceptance
+  criterion of those tasks, never an invariant.
 - Task completion is DERIVED (every `gate_intent` criterion satisfied
   in-window — the same zero-test predicate the scheduler selects by),
   never declared: `complete` refuses (and records the refusal) while any

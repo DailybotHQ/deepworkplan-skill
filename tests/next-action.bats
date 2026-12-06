@@ -267,6 +267,29 @@ PY
   [[ "$output" == *"fix the violation, then record a fresh evaluation"* ]] || false
 }
 
+@test "complete names an invariant that was never evaluated, or evaluated only before the start" {
+  _plan PLAN_094_owed_needs inv
+  _ledger start --task "$T1" >/dev/null
+  _ledger gate --task "$T1" --criterion "$AC1" --json '"python3 -c pass"' >/dev/null
+  # never evaluated: needs names what is owed - a consumer that reads only
+  # needs does not call `complete` blind
+  [ "$(_na '(d["action"], d["needs"])')" = "('complete', 'INV-x never evaluated: record each evaluation at or after the task start')" ]
+  run python3 "$NEXT" --plan "$PLAN"
+  [[ "$output" == *"INV-x never evaluated: record each evaluation at or after the task start"* ]] || false
+  [[ "$output" == *"ledger.py complete --task $T1"* ]] || false
+  # the blind call is refused (recorded), never closed
+  run _ledger complete --task "$T1"
+  [ "$status" -eq 4 ]
+  _ledger append --type observation --json '{"statement":"INV-x: pass","trust":"asserted"}' >/dev/null
+  _ledger complete --task "$T1" >/dev/null
+  # evaluated, but before T2 started: still owed for T2
+  _ledger start --task "$T2" >/dev/null
+  _ledger gate --task "$T2" --criterion "$AC2" --json '"python3 -c pass"' >/dev/null
+  [ "$(_na '(d["action"], d["task"], d["needs"].startswith("INV-x last evaluated at seq "), d["needs"].endswith("record each evaluation at or after the task start"))')" = "('complete', '$T2', True, True)" ]
+  _ledger append --type observation --json '{"statement":"INV-x: pass","trust":"asserted"}' >/dev/null
+  [ "$(_na '(d["action"], d["needs"])')" = "('done', None)" ]
+}
+
 @test "a v8 plan never reads done while its completion check is owed (invariants since the start)" {
   _plan PLAN_092_owed inv
   _ledger start --task "$T1" >/dev/null

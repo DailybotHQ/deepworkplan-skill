@@ -366,6 +366,18 @@ PY
   grep -qF 'V6_LIFECYCLE.md' "$SK/spec/README.md"
   grep -qF 'Materialization order' "$SK/spec/PLAN_STATE.md"
   grep -qF 'plan-manifest/v6.json' "$SK/spec/PLAN_STATE.md"
+  # the execution boundary names the helper that stops on invariants in
+  # both places an agent reads it: ready ranks, authorize refuses
+  # (tests/v6-scheduler.bats pins the behavior)
+  local flat
+  for f in "$SK/spec/V6_LIFECYCLE.md" "$SK/execute/v6.md"; do
+    flat="$(tr '\n' ' ' < "$f" | tr -s ' ')"
+    grep -qF 'scheduler.py authorize' <<<"$flat" || {
+      echo "no stop named in $f"; return 1; }
+    grep -qF 'never evaluated' <<<"$flat" || {
+      echo "no unevaluated case in $f"; return 1; }
+  done
+  grep -qF 'ranks by prerequisites and completion' "$SK/spec/V6_LIFECYCLE.md"
 }
 
 @test "the manifest schema exists, is closed, and pins the pointer shape" {
