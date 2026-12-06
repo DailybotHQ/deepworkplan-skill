@@ -50,7 +50,7 @@ jobs:
           # setup.sh is the only repo-root script; the shipped runtime scripts
           # are shared/context.sh and verify/conformance.sh. Lint all of them,
           # plus any scripts/*.sh.
-          shellcheck setup.sh skills/deepworkplan/shared/context.sh skills/deepworkplan/verify/conformance.sh
+          shellcheck setup.sh skills/deepworkplan/shared/context.sh skills/deepworkplan/shared/loop.sh skills/deepworkplan/verify/conformance.sh
           if ls scripts/*.sh >/dev/null 2>&1; then
             shellcheck scripts/*.sh
           fi
@@ -224,6 +224,8 @@ jobs:
                         skills/deepworkplan/verify/compliance_audit.py \
                         skills/deepworkplan/shared/queue.py \
                         skills/deepworkplan/shared/progress_header.py \
+                        skills/deepworkplan/shared/plan_status.py \
+                        skills/deepworkplan/shared/next_action.py \
                         skills/deepworkplan/addons/herdr/scripts/notify-dailybot.py; do
             python3 -m py_compile "$helper"
             echo "OK: $helper compiles on $(python3 --version)"

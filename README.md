@@ -80,6 +80,12 @@ Existing v7, v6 and v5 plans keep their recorded lifecycle.
   reports plan events, `fleet-v1` maps agents and plans, and queued plans start
   through the prompt-lead flow. These are addon capabilities; the methodology
   works without them.
+- **Host loops.** A plan runs to done inside the host's own loop: Claude
+  Code's `/loop`, Codex's `/goal`, or any CLI's headless mode through
+  `shared/loop.sh` (`claude -p`, `codex exec`, `gemini -p`, `cursor-agent -p`,
+  `ak run`). Each turn runs the next-action step, and the loop ends on the
+  plan's own `loop: stop` verdict, never on the agent's guess
+  ([guide/loops.md](skills/deepworkplan/guide/loops.md)).
 - **Measured efficiency.** DWP measures the instruction bytes each flow loads.
   It has not shown a general saving in provider tokens.
 
@@ -170,7 +176,7 @@ addon               scope         installed   pin         action
 ------------------  ------------  ----------  ----------  ----------
 agentkit            machine       v0.4.0      v1.0.1      upgrade
 ai-diff-reviewer    repo          v3.1.0      v3.3.14      upgrade
-dailybot            repo          -           v3.23.20    install
+dailybot            repo          -           v3.25.1    install
 dependency-upgrade  repo          yes         (in pack)   record
 design-system       repo          -           (in pack)   evaluate
                     offer only when an interface surface is detected

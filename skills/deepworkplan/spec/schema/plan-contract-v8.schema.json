@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://deepworkplan.com/schema/plan-contract/v8.json",
-  "description": "Deep Work Plan outcome and authority contract, v8 generation (spec/LOOP_ENGINEERING.md). A strict superset of plan-contract/v7 (spec/V7_CONTRACT.md): every v7 rule \u2014 and through it every v6 rule, identity and revision semantic \u2014 applies unchanged, including the optional boolean tasks[].parallel_safe. The v8 generation adds the optional top-level `autonomy` block (spec/LOOP_ENGINEERING.md): the plan's recorded authority for the loop \u2014 stall_budget (1-10 loop prompts), promptable (non-empty list of pane addresses), notify (non-empty list of targets; dailybot today), brain (boolean: may a brain act on this plan), queue (prompt-lead|launch|none). The journal-event set is unchanged from v7.",
+  "description": "Deep Work Plan outcome and authority contract, v8 generation (spec/LOOP_ENGINEERING.md). A strict superset of plan-contract/v7 (spec/V7_CONTRACT.md): every v7 rule \u2014 and through it every v6 rule, identity and revision semantic \u2014 applies unchanged, including the optional boolean tasks[].parallel_safe. The v8 generation adds the optional top-level `autonomy` block (spec/LOOP_ENGINEERING.md): the plan's recorded authority for the loop \u2014 stall_budget (1-10 loop prompts), promptable (non-empty list of pane addresses), notify (non-empty list of targets; dailybot today), brain (boolean: may a brain act on this plan), queue (prompt-lead|launch|none). It also adds three optional orchestration fields (spec/V7_CONTRACT.md section 7): tasks[].routing, scheduling.worker_exhaustion and scheduling.pool. The journal-event set is unchanged from v7.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -416,6 +416,25 @@
               "description": "Condition under which the plan must resume on another host."
             }
           }
+        },
+        "worker_exhaustion": {
+          "enum": [
+            "repick_same_kind",
+            "repick_any",
+            "park"
+          ],
+          "description": "v8 orchestration (V7_CONTRACT.md section 7): what a lead does when a worker's account runs out. repick_same_kind: another account of the same kind; repick_any: any kind the task's routing allows; park: stop the task and record a C7 blocker. Absent = repick_same_kind, then park when the pool is exhausted. Grants nothing: delegation still needs the agent_delegation grant."
+        },
+        "pool": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}@[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "description": "v8 orchestration: the accounts the developer declared for this plan, as kind@profile (profile names only - never an e-mail, account id or key). Absent = every ok profile the developer's coding-agents-kit lists (guide/swarm.md section 17.4). Recording it is a human consent point."
         }
       }
     },
@@ -482,6 +501,47 @@
           "parallel_safe": {
             "type": "boolean",
             "description": "Set by create (never inferred at execution): the task can run in a delegate without interleaving with sibling work - its touched surface does not overlap an in-progress sibling and it declares a bounded output. Absent means false."
+          },
+          "routing": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "description": "v8 orchestration (V7_CONTRACT.md section 7), set by create: a hint for the lead's per-task policy. It never grants delegation and never overrides the pool.",
+            "properties": {
+              "kind_preference": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,31}$"
+                },
+                "description": "Agent kinds in priority order (e.g. claude, codex); the first maps to the launch kind, the rest to its fallback."
+              },
+              "vendor": {
+                "enum": [
+                  "same",
+                  "different",
+                  "any"
+                ],
+                "description": "Relative to the lead's own vendor: different for a reviewer, any by default."
+              },
+              "size": {
+                "enum": [
+                  "short",
+                  "long"
+                ],
+                "description": "long prefers an account with known capacity."
+              },
+              "class": {
+                "enum": [
+                  "reasoning",
+                  "execution"
+                ],
+                "description": "The task class the developer's model policy (coding-agents-kit models.toml) maps to a model: ak --class. Never a model name. Absent = the policy's default model."
+              }
+            }
           }
         }
       }
@@ -489,7 +549,7 @@
     "autonomy": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The plan's recorded authority for the loop. An absent block means every default: the human is the resolver, the lead is the only promptable pane, nothing is notified, no brain acts, the plan is not queued. Inside a present block every absent key keeps its own default: stall_budget absent = 3 (herdr-peers' MAX_PLAN_PROMPTS); promptable absent = the lead only; notify absent = no target; brain absent = false; queue absent = none. See spec/LOOP_ENGINEERING.md.",
+      "description": "The plan's recorded authority for the loop. An absent block means every default: the human is the resolver, the lead is the only promptable pane, nothing is notified, no brain acts, the plan is not queued. Inside a present block every absent key keeps its own default: stall_budget absent = 3 (herdr-peers' MAX_PLAN_PROMPTS); promptable absent = the lead only; notify absent = no target; brain absent = false; queue absent = none. See spec/LOOP_ENGINEERING.md. appointment absent = forbidden; successor_kinds absent = any kind (leadership policy only; succession panes are never contract data).",
       "properties": {
         "stall_budget": {
           "type": "integer",
@@ -527,6 +587,24 @@
             "none"
           ],
           "description": "How the plan may be started from the queue. Absent = none (not queued)."
+        },
+        "appointment": {
+          "enum": [
+            "allowed",
+            "forbidden"
+          ],
+          "description": "Leadership policy: may a lead be appointed for this plan (herdr-peers still needs its own recorded grant and a human-started daemon with --appoint). Absent = forbidden."
+        },
+        "successor_kinds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,31}$"
+          },
+          "description": "Agent kinds a successor lead may run (a daemon maps them to ak pick --kinds; the account pool is scheduling.pool). Never a pane or an account: succession panes live in herdr-peers' lead record. Absent = any kind."
         }
       }
     }

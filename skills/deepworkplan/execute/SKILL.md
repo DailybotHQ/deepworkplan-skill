@@ -34,9 +34,10 @@ when their moment arrives.
   - [`delegation.md`](delegation.md) — read only when a v7 or v8 plan granting
     `agent_delegation` delegates a task.
   - [`debate.md`](debate.md) — read only when a listed decision task runs.
-  - [`../guide/swarm.md`](../guide/swarm.md) §17 — read only when the
-    agentkit addon is enabled (capacity check at each task boundary:
-    `../shared/swarm.py capacity`) or a handoff or succession is in play.
+  - [`../guide/swarm.md`](../guide/swarm.md) §17 — read only when `ak`
+    is on `PATH` (`command -v ak`; the capacity check at each task boundary,
+    `../shared/swarm.py capacity`, is read-only and needs no addon or grant)
+    or a handoff or succession is in play.
   - [`../addons/herdr/SKILL.md`](../addons/herdr/SKILL.md) — read only when
     `HERDR_ENV=1` and the herdr addon is enabled: at plan start, claim the
     plan's lead record, `--succession` when successors are known
@@ -428,8 +429,8 @@ Rules (strict):
    with the optional addon installed and authorized; a failed report never
    blocks.
 
-8. **Show the compact result (Step 6) and move to the next `[ ]` task** (agentkit
-   enabled: the §17 capacity check first). Do not
+8. **Show the compact result (Step 6) and move to the next `[ ]` task** (`ak` on
+   `PATH`: the §17 capacity check first). Do not
    ask whether to continue after a successful task — inside the plan's
    authorization the answer is already yes.
 

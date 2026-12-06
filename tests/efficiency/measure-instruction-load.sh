@@ -37,6 +37,14 @@ for flow in create execute resume refine onboard status verify; do
   printf "%-8s %8d bytes  (~%d est. tokens)  <- %s\n" "$flow" "$total" $(( total / 4 )) "$files"
 done
 
+echo
+echo "## Loop turn (a continue prompt runs the next-action step)"
+# The router's activation rule is the whole instruction read of a warm
+# continue turn: it names shared/next_action.py, whose output (bounded, ids
+# and gate commands only) is tool output and excluded like all tool output.
+lt=$(wc -c < "$PACK/SKILL.md")
+printf "%-9s %8d bytes  (~%d est. tokens)  <- SKILL.md (+ next_action.py output, tool output)\n" "loop-turn" "$lt" $(( lt / 4 ))
+
 PATHS="$(dirname "$0")/paths.tsv"
 if [ -f "$PATHS" ]; then
   SIZES="$(mktemp)"; trap 'rm -f "$SIZES"' EXIT

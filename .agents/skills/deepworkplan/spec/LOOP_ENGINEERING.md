@@ -64,8 +64,8 @@ plans, and their roles; `fleet ui` shows the map live. The daemon MAY read
 the queue and MUST NOT write it.
 
 These behaviors are the optional Herdr integration, documented in
-[herdr-peers v2.2.1 `autopilot.md` §§1–9](https://github.com/DailybotHQ/herdr-peers/blob/v2.2.1/skills/herdr-peers/autopilot.md)
-and [herdr-peers v2.2.1 `protocol.md` §12](https://github.com/DailybotHQ/herdr-peers/blob/v2.2.1/skills/herdr-peers/protocol.md#12-leadership-lead-notices-and-fencing).
+[herdr-peers v2.4.0 `autopilot.md` §§1–9](https://github.com/DailybotHQ/herdr-peers/blob/v2.4.0/skills/herdr-peers/autopilot.md)
+and [herdr-peers v2.4.0 `protocol.md` §12](https://github.com/DailybotHQ/herdr-peers/blob/v2.4.0/skills/herdr-peers/protocol.md#12-leadership-lead-notices-and-fencing).
 
 ## 2. The `autonomy` block (plan-contract/v8)
 
@@ -81,13 +81,29 @@ guess of its own:
 | `notify` | non-empty list of targets | no target (the loop still records) |
 | `brain` | boolean | `false` — no brain may act on this plan |
 | `queue` | `prompt-lead` \| `launch` \| `none` | `none` — the plan is not queued |
+| `appointment` | `allowed` \| `forbidden` | `forbidden` — no lead may be appointed |
+| `successor_kinds` | 1–16 distinct agent kinds | any kind |
 
 A pane address MUST match herdr-peers' exact form
 `(?:local|[A-Za-z0-9][A-Za-z0-9._-]{0,63}):[A-Za-z0-9]{1,32}:[A-Za-z0-9]{1,32}`
 — a machine id never starts with `-` (it is passed to Herdr as an
-argument). An absent block means all five defaults: the human is the
+argument). An absent block means every default: the human is the
 resolver, the lead is the only promptable pane, nothing is notified, no
-brain acts, the plan is not queued.
+brain acts, the plan is not queued, no lane is appointed a lead, and any
+agent kind may succeed it.
+
+### 2.1. Leadership policy, not succession
+
+The contract states leadership **policy** only: whether a lead may be
+appointed (`appointment`) and which agent kinds a successor lead may run
+(`successor_kinds`; the accounts it may use are `scheduling.pool`). It MUST
+NOT carry panes or a succession list: who leads now and who succeeds are
+runtime facts kept in the herdr-peers lead record. `appointment: allowed`
+grants nothing by itself; appointment still needs the human's recorded grant
+on the lead claim and a human-started daemon with `--appoint` (§1.1). A
+daemon reads both fields through the plan status report
+(`PLAN_STATE.md` §9, `orchestration`) and maps `successor_kinds` and the pool
+to its agent pick.
 
 ## 3. Structured blockers
 
@@ -154,6 +170,25 @@ plan itself did not mark `resolver: "lead"`; everything else waits for the
 human. v6 and v7 plans record no `blocker` events, keep `plan-snapshot/v6`
 (whose `blocker` stays `null`), and every blocker they report is the
 human's.
+
+### 3.4. The stall rule (agent side)
+
+A lead or lane that receives continue prompts — its own loop's, its lead's
+or a daemon's — MUST NOT spin. Each prompt runs the next-action step with
+`--nudge` (`PLAN_STATE.md` §10), which counts consecutive prompts at the
+same `journal_seq`; any journal progress resets the count. When the count
+reaches the contract's `autonomy.stall_budget` (absent: 3) the step answers
+`stalled`, and the agent MUST record a blocker through the ledger (§3.1:
+class, resolver, one-line `needs`) and stop. The plan then reads
+`blocked_human` or `blocked_lead`, and a daemon stops prompting it. No
+separate stalled state exists: the blocker is the record. When the agent
+cannot record one, the daemon's own prompt cap stays the backstop.
+
+Host loops are continue prompts too. Each firing of Claude Code's `/loop`,
+each turn of Codex's `/goal`, and each agent run `shared/loop.sh` starts runs the
+step with `--nudge`; the host loop ends on the step's `loop: stop`
+(`PLAN_STATE.md` §10, [`../guide/loops.md`](../guide/loops.md)), so a host
+loop stops on the same record a daemon reads.
 
 ## 4. The plan queue
 

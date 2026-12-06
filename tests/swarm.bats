@@ -489,7 +489,7 @@ doc_has() { tr '\n' ' ' < "$1" | tr -s ' ' | grep -qF -- "$2"; }
     grep -qF '| ## 17. Swarm Autonomy | [`swarm.md`](./swarm.md) |' "$SK/guide/GUIDE.md"
     doc_has "$SK/guide/GUIDE.md" '[`swarm.md`](./swarm.md) for capacity checks, handoff packets and lead succession'
     doc_has "$SK/guide/orchestration-at-scale.md" 'read §17 ([`swarm.md`](swarm.md))'
-    doc_has "$SK/execute/SKILL.md" '[`../guide/swarm.md`](../guide/swarm.md) §17 — read only when the agentkit addon is enabled'
+    doc_has "$SK/execute/SKILL.md" '[`../guide/swarm.md`](../guide/swarm.md) §17 — read only when `ak` is on `PATH`'
     # never part of any flow's compulsory read set
     run bash "$REPO_ROOT/tests/efficiency/measure-instruction-load.sh" "$REPO_ROOT"
     [ "$status" -eq 0 ]
@@ -534,7 +534,7 @@ doc_has() { tr '\n' ' ' < "$1" | tr -s ' ' | grep -qF -- "$2"; }
     doc_has "$G" '`from.pane` is required'
     doc_has "$G" '`swarm.py handoff accept --plan <dir> --pane <pane>`'
     doc_has "$G" 'refuses the packet'"'"'s own author and a caller whose pane is unknown'
-    doc_has "$SK/resume/SKILL.md" 'then `handoff accept --pane <pane>`'
+    doc_has "$SK/resume/SKILL.md" 'then `handoff accept --pane <own pane>`'
     doc_has "$SK/resume/v6.md" '`handoff accept --plan <dir> --pane <pane>`'
     doc_has "$SK/resume/v6.md" 'the caller is the packet'"'"'s author, its pane is unknown, or the packet has no `from.pane`'
     doc_has "$G" 'is compared as its pane `w3:p1`, wherever it comes from'
@@ -608,9 +608,9 @@ doc_has() { tr '\n' ' ' < "$1" | tr -s ' ' | grep -qF -- "$2"; }
 # ------------------------------------------------------------------ the flows
 
 @test "execute checks capacity at each task boundary and resume reads a pending packet first" {
-    doc_has "$SK/execute/v6.md" '0. **Capacity** (agentkit addon enabled) — `python3 ../shared/swarm.py capacity --plan <dir> --pane <pane> [--context-pct N]`'
+    doc_has "$SK/execute/v6.md" '0. **Capacity** (`command -v ak` succeeds — no addon or grant needed: the check only reads) — `python3 ../shared/swarm.py capacity --plan <dir> --pane <pane> [--context-pct N]`'
     doc_has "$SK/execute/v6.md" 'Capacity *unknown* is not *ok*'
-    doc_has "$SK/execute/SKILL.md" '(agentkit enabled: the §17 capacity check first)'
+    doc_has "$SK/execute/SKILL.md" '(`ak` on `PATH`: the §17 capacity check first)'
     doc_has "$SK/resume/SKILL.md" 'A pending **handoff packet** comes first'
     doc_has "$SK/resume/SKILL.md" '[`../guide/swarm.md`](../guide/swarm.md) §17 — read only when the plan holds a pending handoff packet'
     doc_has "$SK/resume/v6.md" '0. **Pending handoff packet.**'
@@ -619,7 +619,7 @@ doc_has() { tr '\n' ' ' < "$1" | tr -s ' ' | grep -qF -- "$2"; }
     # a pending packet is never overwritten by a second write
     doc_has "$SK/execute/v6.md" '`handoff` with reason `hysteresis` (your packet is already pending) → stop, never write another'
     doc_has "$SK/execute/v6.md" 'A `pending_packet` from another pane → accept it through resume before working'
-    doc_has "$SK/execute/v6.md" '`swarm.py handoff write` **once**'
+    doc_has "$SK/execute/v6.md" 'run the **handoff-write step** once'
     # the execution guide's own templates follow its staging rule
     ! grep -qE '^ *git add -A *$' "$SK/guide/execution.md" || false
     # every command the flows cite exists in the helper's CLI

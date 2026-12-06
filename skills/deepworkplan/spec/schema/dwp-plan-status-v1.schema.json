@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deepworkplan.com/schema/dwp-plan-status/v1.json",
+  "description": "DeepWorkPlan plan status report, v1 (spec/PLAN_STATE.md section 9): the stable, read-only surface a daemon or fleet view reads instead of a plan's internal files. Printed only by shared/plan_status.py --json. One entry per plan folder under <dwp>/plans/. A plan's internal files (state.json, journal.ndjson, snapshots, packets) are not part of this contract and may change shape between pack releases; this document changes only additively within v1 (new optional fields, never a removed or retyped field, never a new state value). Fields added within v1 (began, journal_seq, last_activity, orchestration, lanes, final, handoff.written_at, the top-level queue) are optional to a reader.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "generated_at", "plans"],
+  "properties": {
+    "schema": { "const": "https://deepworkplan.com/schema/dwp-plan-status/v1.json" },
+    "generated_at": { "type": "string", "description": "UTC, RFC 3339, when the report was read." },
+    "plans": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/plan" }
+    },
+    "queue": {
+      "description": "The plan queue (.dwp/queue.json, dwp-queue-v1) read through shared/queue.py, with a ready verdict per item; null when there is no queue or it is damaged. A consumer reads this instead of the queue file.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["parallel", "items"],
+          "properties": {
+            "parallel": { "type": "boolean" },
+            "items": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["plan", "start", "after", "state", "lead", "approved", "ready"],
+                "properties": {
+                  "plan": { "type": "string" },
+                  "start": { "enum": ["prompt-lead", "launch"] },
+                  "after": { "type": ["string", "null"] },
+                  "state": { "enum": ["queued", "started", "done", "skipped"] },
+                  "lead": { "type": ["string", "null"] },
+                  "approved": { "type": ["boolean", "null"], "description": "The plan's own approved field; null when its folder is missing or it has no contract." },
+                  "ready": { "type": "boolean", "description": "queued, its after plan completed (or none), and approved." }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["plan", "path", "generation", "state", "approved", "tasks", "current_task", "blocker", "handoff"],
+      "properties": {
+        "plan": { "type": "string", "description": "The plan folder's basename (PLAN_<id>_<slug>, or a legacy unnumbered name)." },
+        "path": { "type": "string", "description": "The plan folder relative to the .dwp directory; never absolute." },
+        "generation": {
+          "type": ["string", "null"],
+          "description": "The record generation: v6, v7, v8 (contract plans); v1, v2, v5 (state.json plans); legacy (README only); null when unreadable."
+        },
+        "state": {
+          "enum": ["unknown", "completed", "blocked_human", "blocked_lead", "pending_handoff", "in_progress", "not_started"],
+          "description": "Exactly one, decided in this order: unknown (records unreadable, never guessed), completed (every task complete), blocked_human (an active blocker the human resolves), blocked_lead (an active blocker a lead may resolve), pending_handoff (a dwp-handoff-v1 packet waits for a successor), in_progress (some task started), not_started. Liveness (whether an agent is working now) is not a plan fact and is never reported."
+        },
+        "approved": {
+          "type": ["boolean", "null"],
+          "description": "Contract plans: whether an approval event cites the live contract id (the task-start gate's own rule; an amendment awaiting its approval reads false). null for plans without a contract."
+        },
+        "tasks": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["total", "completed"],
+              "properties": {
+                "total": { "type": "integer", "minimum": 0 },
+                "completed": { "type": "integer", "minimum": 0 }
+              }
+            }
+          ]
+        },
+        "current_task": {
+          "type": ["string", "null"],
+          "description": "The blocked task, else the first task not completed in plan order; null when completed or unknown."
+        },
+        "blocker": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["task", "class", "resolver", "needs", "since"],
+              "properties": {
+                "task": { "type": ["string", "null"] },
+                "class": { "type": ["string", "null"], "description": "AGENT_PROTOCOL section 7.5 class C1-C7; null on plans that did not record one." },
+                "resolver": { "enum": ["human", "lead"] },
+                "needs": { "type": ["string", "null"], "description": "What unblocks it, one line." },
+                "since": { "type": ["string", "null"] }
+              }
+            }
+          ]
+        },
+        "handoff": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["packet", "task", "reason", "from_pane"],
+              "properties": {
+                "packet": { "type": "string", "description": "The newest pending packet, relative to the plan folder." },
+                "task": { "type": ["string", "null"] },
+                "reason": { "type": ["string", "null"] },
+                "from_pane": { "type": ["string", "null"], "description": "The author's pane: the one pane handoff accept refuses." },
+                "written_at": { "type": ["string", "null"], "description": "UTC, RFC 3339: when the packet was written." }
+              }
+            }
+          ]
+        },
+        "began": { "type": ["boolean", "null"], "description": "Whether any task ever started: a task_start event (contract plans), else a task left pending. null when unreadable." },
+        "journal_seq": { "type": ["integer", "null"], "minimum": 0, "description": "Contract plans: the last journal event's sequence, archives included (0 when empty). It only grows: a watcher keys transitions on it. null without a journal." },
+        "last_activity": { "type": ["string", "null"], "description": "Contract plans: UTC time of the last journal event; null without one." },
+        "orchestration": {
+          "description": "Contract plans: what the contract declares for picking an agent, each null when absent (spec/V7_CONTRACT.md section 7). null for plans without a contract.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["routing", "pool", "worker_exhaustion"],
+              "properties": {
+                "routing": { "type": ["object", "null"], "description": "The current task's tasks[].routing as declared." },
+                "pool": { "type": ["array", "null"], "items": { "type": "string" }, "description": "scheduling.pool: the kind@profile names the human consented to." },
+                "worker_exhaustion": { "type": ["string", "null"], "description": "scheduling.worker_exhaustion; null means the recorded default." },
+                "appointment": { "enum": ["allowed", "forbidden", null], "description": "autonomy.appointment; null means the recorded default (forbidden)." },
+                "successor_kinds": { "type": ["array", "null"], "items": { "type": "string" }, "description": "autonomy.successor_kinds; null means any kind. Never panes: succession lives in herdr-peers' lead record." }
+              }
+            }
+          ]
+        },
+        "final": { "type": "boolean", "description": "true only when the state is completed: for contract plans every task closed on its evidence (final review and sign-offs included); for v5 and legacy plans every recorded task or checkbox is complete. A watcher drops a final plan. A plan waiting only on a human sign-off is blocked_human with needs 'sign-off: <criteria>', never completed." },
+        "lanes": {
+          "description": "Contract plans: delegated lanes from the journal, the latest record per delegation, open (launched) first, at most 64. null for plans without a contract.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "task", "state", "transport", "kind", "pane"],
+                "properties": {
+                  "id": { "type": ["string", "null"] },
+                  "task": { "type": ["string", "null"] },
+                  "state": { "type": ["string", "null"], "description": "launched (open), completed, failed or cancelled." },
+                  "transport": { "type": ["string", "null"] },
+                  "kind": { "type": ["string", "null"], "description": "The agent kind the lane runs." },
+                  "pane": { "type": ["string", "null"], "description": "The lane's pane address when it is interactive; null for a headless lane (its directory is never reported)." }
+                }
+              }
+            }
+          ]
+        },
+        "error": { "type": "string", "maxLength": 300, "description": "Why the state is unknown; paths relative to the .dwp directory." }
+      }
+    }
+  }
+}

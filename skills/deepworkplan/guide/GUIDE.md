@@ -54,12 +54,12 @@ Do not read every guide file up front; load only what your current flow needs.
 | ## 15. Onboarding a Large Repo as Its Own Deep Work Plan | [`large-repo-onboarding.md`](./large-repo-onboarding.md) |
 | ## 16. Orchestration at Scale | [`orchestration-at-scale.md`](./orchestration-at-scale.md) |
 | ## 17. Swarm Autonomy | [`swarm.md`](./swarm.md) |
+| ## 18. Host Loops | [`loops.md`](./loops.md) |
 | ## 12. Summary | this file (below) |
 
 Section numbers and headings are preserved inside each file, so a reference such
-as "GUIDE §5.3" still means "section 5.3" — now found in [`authoring.md`](./authoring.md).
-A reference of the form `guide/GUIDE.md §N` from an earlier version resolves
-through this table.
+as "GUIDE §5.3" still means "section 5.3" (in [`authoring.md`](./authoring.md)).
+An older `guide/GUIDE.md §N` reference resolves through this table.
 
 ---
 

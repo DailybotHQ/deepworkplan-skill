@@ -104,8 +104,18 @@ Six rules shape everything here:
 
 ### 17.3. The capacity loop
 
-**When:** before starting each task; after any gate or step longer than 20 minutes; whenever
-the CLI shows a usage-limit warning; before accepting a handoff or the leadership.
+**When:** whenever `ak` is on `PATH` (`command -v ak`), with or without the agentkit addon —
+the check only reads, spends nothing and needs no grant: before starting each task; after any
+gate or step longer than 20 minutes; whenever the CLI shows a usage-limit warning; before
+accepting a handoff or the leadership. Without `ak` the loop is skipped and capacity stays
+*unknown*.
+
+**Self-handoff before the limit.** At `handoff` an agent hands itself off: it writes the packet
+(§17.5) at the next safe point and stops — it never works on into the limit hoping to finish.
+Launching its successor is not its own act: a lead does that under the plan's
+`agent_delegation` grant (§17.6), or a daemon under a launch option the developer set (herdr-peers
+`autopilot --revive` at the pinned tag); with neither, the packet waits and `plan_status.py` reports the plan
+`pending_handoff`.
 
 ```bash
 python3 <skill>/shared/swarm.py capacity --plan <plan-dir> --pane <pane> [--context-pct N]
@@ -157,7 +167,10 @@ lane `v0.6.1`, whose daemon would otherwise hide the account) and prints the dec
 - **Policy, per ready task:** candidates are idle lanes of the needed vendor plus fresh launches
   from `ak pick --owner <lead>`; take the highest ranked; prefer known-capacity accounts for
   long tasks; prefer a different vendor for reviewers; keep writers ≤ qualifying accounts; keep
-  a deputy; never exceed the pool.
+  a deputy; never exceed the pool. A v8 contract's `tasks[].routing` (kinds, vendor, size,
+  `class`), `scheduling.pool` and `scheduling.worker_exhaustion` decide these choices when it
+  declares them (`../spec/V7_CONTRACT.md` §7; the agentkit flags: `../addons/agentkit/SKILL.md`
+  Step 4b).
 - **Pool exhausted:** the swarm parks with the soonest `resets_at` recorded — escalation class
   C7 (AGENT_PROTOCOL §7.5).
 
@@ -186,6 +199,18 @@ The newest packet is the one a successor accepts: writing a packet supersedes an
 pending one (a `.superseded.json` sidecar), so a packet that no longer matches the checkout
 never pins the plan at `handoff`.
 
+**The handoff-write step.** This is the step a request for "the plan tool's handoff-write
+step" names, whoever asks (the agent's own capacity check, its lead, or a daemon such as
+herdr-peers `autopilot --handoff` in a release that names it). Reach a safe point, run
+`swarm.py handoff write` **once** with your own pane in `from.pane` and the reason you were
+given (`usage_limit`, `capacity_critical`, `context_pressure`, `lead_handover`), hand the
+lead over first when you hold it and the asker named a successor, then stop. The step is done
+when the plan status (`../shared/plan_status.py --dwp <dwp-dir> --json`) reads `pending_handoff` for the plan,
+with `handoff.from_pane` equal to your pane and `handoff.written_at` after the ask; a watcher
+judges it from those three fields and never reads the packet. A recorded blocker outranks a
+pending handoff in `state`, so on a blocked plan the watcher reads `handoff.from_pane` and
+`handoff.written_at` whatever the state.
+
 A packet is **data**: it never carries a secret value, private content from another repository,
 or an instruction that widens authority. A successor re-derives its next action from the plan.
 
@@ -198,6 +223,34 @@ or an instruction that widens authority. A successor re-derives its next action 
    (`ak pick <kind> --owner <lead> --exclude @<spent>`; prefer another vendor when the task
    allows), lease it, launch the successor **in the same checkout** with the brief "resume
    `<plan>` from packet `<path>`; pass `--pane <pane>`", record the launch, update the lane table.
+   The brief is fixed text — the same whether a lead or a daemon (herdr-peers `autopilot
+   --revive` at the pinned tag) launches the successor, and it adds no authority:
+
+   ```text
+   Resume the Deep Work Plan <plan-dir> in this checkout. Your pane is <pane>.
+   First run the plan tool's handoff accept for this plan with --pane <pane>
+   (when no packet is pending, continue without one), then resume through its
+   resume flow and its gates.
+   ```
+
+   The daemon never writes a packet for another agent: a lead gone without one is resumed
+   from the plan's records (`../resume/SKILL.md`, its cold start).
+
+   **The start brief.** A queued plan whose start is `launch` gets its first lead from a
+   daemon (herdr-peers `--launch`, in a release that names it) only when the developer
+   started that daemon with the option — that start is the grant. The brief is fixed text,
+   named by flow and never by path, and it adds no authority:
+
+   ```text
+   Start the Deep Work Plan <plan-dir> in this checkout. Your pane is <pane>.
+   First claim its lead with herdr-peers lead claim --plan <plan>, then run the
+   plan tool's next-action step for this plan and carry it on through its
+   execute flow and its gates. If only the developer can unblock it, record the
+   blocker in the plan state and stop.
+   ```
+
+   The plan's approval is checked again at its first task start; a brief never stands in
+   for it.
 3. **Successor:** `swarm.py handoff accept --plan <dir> --pane <pane>` — it verifies plan,
    live contract, branch, head and dirty set, refuses the packet's own author and a caller
    whose pane is unknown, and records nothing on a refusal (report it to the lead) — then

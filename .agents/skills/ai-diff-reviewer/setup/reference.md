@@ -598,6 +598,10 @@ These inputs affect only the CLI providers (`claude-code`, `cursor`,
   turn-count flag: the run logs a per-provider warning (Claude Code: use
   `--max-budget-usd <amount>` via `agent-extra-args`; otherwise the 900 s
   invocation timeout is the bound). Must be a whole number; junk aborts.
+- **Since v3.4.0:** the cap is stated to the CLI with a deadline for an
+  early findings write; an explicit value is a hard ceiling (the cap-hit
+  retry only raises a tier-derived cap). `'45'` is the measured
+  recommendation for `grok` when reviews stop at the tier cap.
 - **Ignored by:** chat-completions providers (`anthropic`, `openai`) —
   they use `max-turns`.
 

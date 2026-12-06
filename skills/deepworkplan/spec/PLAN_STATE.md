@@ -649,3 +649,95 @@ checker reports what records say, not what prose means. The user may explicitly
 accept a bounded exception with recorded authority; unattended pre-approval is
 never blanket permission to abandon a core objective, and an unmeetable
 mandatory criterion is a blocker, never completed work.
+
+## 9. The plan status read surface (`dwp-plan-status/v1`)
+
+A tool outside the pack — a daemon, a fleet map, a dashboard — **SHOULD** read
+a plan's state through `shared/plan_status.py --dwp <dwp_dir> [--plan <name>]
+--json` and **SHOULD NOT** parse `state.json`, `journal.ndjson`, snapshots or
+handoff packets itself: those are internal records whose shape follows the plan
+generation. The command's output conforms to
+[`schema/dwp-plan-status-v1.schema.json`](schema/dwp-plan-status-v1.schema.json)
+(`$id: https://deepworkplan.com/schema/dwp-plan-status/v1.json`), and that
+document is the stable surface: within v1 it changes only additively (a new
+optional field), never by removing or retyping a field or adding a `state`
+value.
+
+- **One state per plan**, decided in order: `unknown` (records unreadable —
+  never guessed; `error` says why), `completed`, `blocked_human`,
+  `blocked_lead` (the blocker's recorded resolver), `pending_handoff` (a
+  `dwp-handoff-v1` packet waits for a successor; `handoff.from_pane` is the
+  pane that may not accept it), `in_progress`, `not_started`.
+- **What a loop acts on.** A contract plan also reports `approved` (an
+  approval cites the live contract id — the task-start gate's rule),
+  `began`, `journal_seq` and `last_activity` (the last journal event,
+  archives included; `journal_seq` only grows, so a watcher keys transitions
+  on it), `handoff.written_at`, and `orchestration` — the current task's
+  `routing`, `scheduling.pool`, `scheduling.worker_exhaustion`,
+  `autonomy.appointment` and `autonomy.successor_kinds` as the contract
+  declares them, each `null` when absent. A watcher picks a
+  successor from these and never from a guess.
+- **Final completion.** `completed` is terminal and carries `final: true`:
+  every task closed on its own evidence, the Final Review and any human
+  sign-off included, so a watcher drops the plan. A started task whose only
+  unsatisfied criteria close on a human's sign-off alone reads
+  `blocked_human` with `needs` = `sign-off: <criterion ids>` (class C1,
+  resolver human), never `completed` and never `in_progress`.
+- **Lanes.** `lanes` lists the plan's delegated lanes from its journal (id,
+  task, state, transport, agent kind, and the pane when the lane is
+  interactive), open ones first: a watcher never takes a working lane's pane
+  for an orphan or an adopt candidate.
+- **Queue.** The top-level `queue` is the plan queue read through
+  `shared/queue.py` (`null` when absent or damaged): each item's plan,
+  start, after, state, lead, `approved`, and `ready` (queued, its `after`
+  plan completed or none, and approved). A queue consumer reads this, never
+  `queue.json`.
+- **Read-only.** The command takes no lock, repairs nothing and writes
+  nothing; a torn journal reads as `unknown` until the next ledger writer
+  repairs it.
+- **No liveness.** Whether an agent is working on a plan right now is not a
+  plan fact. A watcher joins this report with its own view of the agents (for
+  herdr-peers, the lead record and its panes) to tell an `in_progress` plan
+  with a live lead from one nobody carries.
+- **Exit codes and pinning.** `0` the report was printed (an empty list,
+  and `unknown` plans, included); `2` usage, or a `--plan` that names no
+  plan folder. Nothing else is an exit status of this command. The schema
+  ships in the pack (`spec/schema/dwp-plan-status-v1.schema.json`); a
+  consumer pins the pack release tag it was built against and reads the
+  report's `schema` field, and may rely on every field of that release
+  staying, with the same type, in later v1 releases.
+- **No disclosure.** Paths are relative to the `.dwp` directory; no secret,
+  account or identity leaves the plan records through this report beyond the
+  `kind@profile` names the contract itself declares in `scheduling.pool`.
+
+## 10. The next-action step (`dwp-next-action/v1`)
+
+"The plan tool's next-action step" is `shared/next_action.py --plan <plan-dir>
+[--json]`: the one read a looping agent makes when it is told to continue a
+plan (by its own loop, its lead, or a daemon's continue or usage-limit
+prompt), in place of the whole resume flow. It names exactly one action —
+`done`, `blocked` (with `needs`), `accept_handoff` (accept with your own
+pane; `handoff.from_pane` may not), `complete` (criteria satisfied: record the
+invariant observations, then run the ledger's complete), `gate` (run each
+unsatisfied criterion's `check`), `start` (the scheduler's next task),
+`stalled` (with `--nudge`: see `LOOP_ENGINEERING.md` §3.4), or `unknown`
+(unreadable records, or a plan without a contract: use the resume flow). The output conforms to
+[`schema/dwp-next-action-v1.schema.json`](schema/dwp-next-action-v1.schema.json),
+changes only additively within v1, writes nothing (with `--nudge`, only its
+counter file `analysis_results/loop-nudges.json`), and carries only ids, the
+contract's exact gate commands (a check longer than 1000 characters is
+withheld, never clipped) and the blocker's `needs`; a plan whose live
+contract no approval cites answers `blocked` (C1, human). Exit codes: 0 an
+action was reported (`unknown` included), 2 usage or a missing plan folder.
+
+Every report carries the host-loop verdict `loop`: `{"continue": true,
+"reason": null}` while an agent can act, and `{"continue": false, "reason":
+<action>}` exactly when the action is `done`, `blocked`, `stalled` or
+`unknown`; the text form ends with `loop: continue` or `loop: stop
+(<reason>)`. A host loop — Claude Code `/loop`, Codex `/goal`, a headless
+shell loop, `shared/loop.sh` — ends on that verdict and on nothing else
+the agent infers ([`../guide/loops.md`](../guide/loops.md)).
+
+The step adds no authority: every action still runs through the ledger's
+gates, and an agent that has not read the plan this session reads the
+execute contract before its first write.

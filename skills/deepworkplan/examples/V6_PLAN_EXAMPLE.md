@@ -131,3 +131,34 @@ projections, `receipt` recomputes the outcome from the records.
 change is a revision under `contracts/` with fresh authority — refine),
 a manifest pointer rewritten, a v5 plan migrated silently, or a task
 closed on narrative.
+
+## 4. v8: the orchestration section
+
+A v8 plan README records how its work may be spread (`../create/v6.md`,
+"the orchestration section"). With a delegation addon enabled and the
+developer's consent recorded:
+
+```markdown
+## Orchestration
+
+- Parallel-safe: T-docs, T-fixtures (disjoint surfaces, bounded outputs)
+- Routing: T-implement claude then codex, long; T-review a different vendor
+- Worker exhaustion: repick_any
+- Consent: agent_delegation granted by sergio (2026-11-28); pool claude@work, codex@default
+```
+
+and its contract carries the same decisions (fields: `../spec/V7_CONTRACT.md` §7):
+
+```json
+{
+  "tasks": [
+    {"id": "T-implement", "routing": {"kind_preference": ["claude", "codex"], "size": "long"}},
+    {"id": "T-review", "routing": {"vendor": "different"}}
+  ],
+  "scheduling": {"worker_exhaustion": "repick_any", "pool": ["claude@work", "codex@default"]},
+  "permissions": {"granted": ["agent_delegation"], "not_granted": []}
+}
+```
+
+(an excerpt: every other contract field as in §2). Without a delegation
+addon the section is one line: `Execution: sequential — {rationale}`.

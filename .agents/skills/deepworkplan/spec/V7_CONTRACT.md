@@ -135,3 +135,43 @@ the conditions above, in orchestrator and individual plans alike.
 - A plan that never delegates is indistinguishable from a v6 plan except
   for its URLs; the methodology runs with no addon at all
   (`tests/standalone-methodology.bats`).
+
+## 7. v8 orchestration fields: `tasks[].routing`, `scheduling.worker_exhaustion`, `scheduling.pool`
+
+The v8 contract (`plan-contract/v8`) carries three **optional** fields a lead
+reads when it spreads a plan's work over agents and accounts
+(`../guide/swarm.md` §17.4). They are hints and recorded consent, never
+grants: a task still runs in a delegate only under §4 (the
+`agent_delegation` grant and a `parallel_safe` task or a read-only delegate),
+and every gate still runs in this plan.
+
+| Field | Values | Absent means |
+|---|---|---|
+| `tasks[].routing.kind_preference` | 1–8 distinct agent kinds (`claude`, `codex`, …) in priority order | the lead's choice |
+| `tasks[].routing.vendor` | `same` · `different` · `any` (relative to the lead's vendor) | `any` |
+| `tasks[].routing.size` | `short` · `long` (long prefers an account with known capacity) | `short` |
+| `tasks[].routing.class` | `reasoning` · `execution` — a task class, never a model name | the developer's default model |
+| `scheduling.worker_exhaustion` | `repick_same_kind` · `repick_any` · `park` | `repick_same_kind`, then park (C7) when the pool is exhausted |
+| `scheduling.pool` | 1–64 distinct `kind@profile` entries | every `ok` profile the developer's coding-agents-kit lists |
+
+- `routing` is a closed, non-empty object; `kind_preference[0]` maps to the
+  launch kind and the rest to its fallback (agentkit: `ak run <kind> --pick
+  --fallback …`). `worker_exhaustion` maps to the failover the transport
+  allows (`repick_same_kind`: another account of the same kind;
+  `repick_any`: also the next kind in `kind_preference`; `park`: no
+  failover — the lead records a C7 blocker with the soonest reset).
+  `class` maps to `--class` (coding-agents-kit `v1.6.0`): the developer's
+  `models.toml` names the model per class, and a policy that refuses it
+  (deny, floor, or a CLI whose model flag the kit does not know) refuses
+  the launch (exit 2) rather than substituting one.
+- `pool` names **profiles only**. The pattern admits no dot, so an e-mail
+  address cannot be recorded; an account id, key or token never belongs in
+  a contract. Recording the pool is a human consent point, like the
+  `agent_delegation` grant: `create` asks for both once per plan and never
+  infers them from a relayed request.
+- The fields belong to v8 only (generations never mix): a v7 or v6 contract
+  carrying them is refused. A pack older than the one that ships them refuses
+  a contract that uses them; one that omits them validates everywhere v8 does.
+- Conformance: the shipped validator and the published schema agree on the
+  fixture `tests/fixtures/v8-orchestration-contract.json` and its mutants
+  (`contract_v6.py self-test`, `scripts/check-schema-contract.py`).
