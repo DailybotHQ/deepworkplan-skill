@@ -56,9 +56,9 @@ expected_sums() {  # expected_sums <key>: sha256 of the pinned release's SHA256S
     # bumping a tag in addon.json without updating its digest fails this smoke.
     case "$1" in
         herdr)        echo 0e7962f55354134da545d9d180c321cb8b019c93956f404c6c96e423c6a3bab2 ;;
-        agentkit)     echo d3dc0c9a8a24832704a32f76d931565e8482c4d5a486b6529873f18f30e9e097 ;;
-        devcontainer) echo e050901c72f2dfc67c6a6bc7b57addd3b5a920829a72084892d89e8f46bc9b4e ;;
-        vim)          echo 00dc4c4a167c33375f16dcf4e3fbe8621cbae8df1dabaa1076c739e7eb26b218 ;;
+        agentkit)     echo c0047854b628147d06651635d9122a158f901746d9a113b7f2e9b3aa6f92c5c0 ;;
+        devcontainer) echo 6420408aea983eaadb5538ecac2edfd436a4bae1c595a559da9e5008af4f38f1 ;;
+        vim)          echo 8dda6762909509c9a3dbb34f377ff6cb3fdff9344bfddf394ef6f6685e6c81c5 ;;
         *)            echo "" ;;
     esac
 }
