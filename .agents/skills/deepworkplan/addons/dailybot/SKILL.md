@@ -119,7 +119,8 @@ flow applies, defer to it rather than prompting yourself.
   > flag), with no version, no checksum, and no rollback path.
 - **Dailybot CLI** (the underlying bridge, from
   [`DailybotHQ/cli`](https://github.com/DailybotHQ/cli); minimum **`>= 3.9.0`**
-  for the whole skill pack — current published release **3.25.6**; the skill
+  for the whole skill pack — newer features carry their own floors in the
+  Dailybot skill; take the latest release from PyPI (`dailybot upgrade`); the skill
   installs it on first use via its own
   SHA-256-verified consent flow — you generally do **not** install it separately,
   but these are the supported paths if asked; the pack's **Plan** (Beta) sub-skill, `dailybot plan ...`, is outside this addon and needs **`>= 3.25.0`**):
