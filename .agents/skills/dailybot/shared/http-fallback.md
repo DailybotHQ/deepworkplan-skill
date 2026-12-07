@@ -50,7 +50,7 @@ curl -s -X GET "https://api.dailybot.com/v1/<endpoint>/?<query_params>" \
 
 - **401 Unauthorized** — API key is invalid or expired. Ask the developer for a new key.
 - **403 Forbidden** — API key doesn't have the required scope. Check key permissions.
-- **429 Too Many Requests** — Rate limited. Slow down. Do not retry in a tight loop.
+- **429 Too Many Requests** — Rate limited. Slow down. Do not retry in a tight loop. On the sign-in (OTP) doors a 429 is a specific wait — see [Obtaining a Bearer token programmatically](#obtaining-a-bearer-token-programmatically).
 - **Network failure** — Warn briefly and continue with primary work. Do not enter a diagnostic loop.
 
 All HTTP calls should be non-blocking. If a call fails, warn the developer and move on.
@@ -73,17 +73,53 @@ The Bearer token is obtained via the OTP login flow (see
 ### Obtaining a Bearer token programmatically
 
 ```bash
-# Step 1 — request OTP
-curl -s -X POST https://api.dailybot.com/v1/cli/request-code/ \
+# Step 1 — request OTP (always the same sentence and an empty organization list;
+# the organizations come from step 2, once the code is proven)
+curl -s -X POST https://api.dailybot.com/v1/cli/auth/request-code/ \
   -H "Content-Type: application/json" \
   -d '{"email":"user@example.com"}'
 
 # Step 2 — verify OTP (returns token)
-curl -s -X POST https://api.dailybot.com/v1/cli/verify-code/ \
+curl -s -X POST https://api.dailybot.com/v1/cli/auth/verify-code/ \
   -H "Content-Type: application/json" \
   -d '{"email":"user@example.com","code":"123456"}'
-# → {"token":"<bearer-token>","organization":"Org Name"}
+# → {"token":"<bearer-token>","user":{...},"organization":{"uuid":"...","name":"Org Name"}}
+
+# Multi-org account: step 2 answers {"requires_organization_selection": true,
+# "organizations": [...]} instead. Send the SAME code again with the chosen org
+# (never request a new code — that invalidates the pending one):
+curl -s -X POST https://api.dailybot.com/v1/cli/auth/verify-code/ \
+  -H "Content-Type: application/json" \
+  -d '{"email":"user@example.com","code":"123456","organization_uuid":"<org-uuid>"}'
 ```
+
+A `429` on either door is a wait, not a wrong code. By door and code:
+
+- `request-code` + `otp_cooldown` (one code per email every 30 seconds): show the
+  429 `detail` and `retry_after` to the human; a code was already requested for
+  this email (possibly outside this session) and is still valid — the wait only limits another request-code. Do
+  **not** re-POST request-code; right away, ask the human for the code in the
+  inbox and POST verify-code once. Tell them so: the code in their inbox still
+  works now; `retry_after` only limits requesting another one. Only if they confirm none arrived, honor
+  `Retry-After` / `retry_after`, then one request-code, ask for the **new** inbox
+  code, and one verify.
+- `verify-code` + `otp_cooldown`: show the 429 `detail` and `retry_after` to the
+  human, honor the wait, then one re-POST with the **same body** (the same
+  code, and the same `organization_uuid` when the previous verify had one).
+- `otp_attempts_exceeded` (5 wrong codes lock the email for 15 minutes, even if
+  a new code is requested meanwhile): show the 429 `detail` and `retry_after` to
+  the human first, wait out the lock, then one fresh request-code, ask the human
+  for the **new** inbox code, and verify it (plus the multi-org second verify
+  below, when the account asks for an organization).
+- Never re-POST in a loop, and never request a new code during a wait to get
+  around it.
+- After any of these, continue the round trip above: a multi-org account answers
+  the first verify with `requires_organization_selection`, so the second verify
+  (same code, `organization_uuid`) still follows.
+
+The token is a Bearer credential (`Authorization: Bearer <token>`). The
+Dailybot web app's cookie session and the refresh cookie used by chat-platform
+sign-ins are separate transports — never needed here.
 
 ### User-Scoped Endpoint Reference
 
@@ -165,7 +201,7 @@ Same HTTP status codes as agent endpoints, plus:
 | `402` | `5` | Quota exhausted (form response limit) |
 | `403` | `4` | Permission denied, self-kudos, or daily kudos limit |
 | `406` | `4` | Daily kudos limit reached |
-| `429` | `6` | Rate limited — 60 req/min |
+| `429` | `6` | Rate limited — 60 req/min (OTP doors have their own waits: see [Obtaining a Bearer token programmatically](#obtaining-a-bearer-token-programmatically)) |
 
 ---
 

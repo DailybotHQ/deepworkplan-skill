@@ -1,7 +1,7 @@
 ---
 name: dailybot
 description: Official Dailybot agent skill pack — report progress, check messages, send emails, announce agent status, complete check-ins, give kudos (to users or teams), resolve teams, run the full forms lifecycle (list, submit, update, transition between workflow states), **author check-ins and forms from scratch** (create/configure questions, workflow states, permissions, reminders, scheduling, AI settings, sharing), send/edit chat messages on the team's Slack/Teams/Discord/Google Chat (including report-style threads, sending as a user's identity, and interactive buttons with approval flows, workflow triggers, modals, and callbacks), open (or reuse) a Slack group DM with the bot and post a report to it, ask the Dailybot AI a question headlessly, **browse/read/trigger the workspace** (`me` / `org` / `user get`, kudos browsing, workflows), **manage organization Labels** (`dailybot label` CRUD + assign/batch on forms, check-ins, workflows) and **private Featured stars**, **manage Plan** (Beta — boards, backlog, sprint/kanban columns, owners, attachments, bulk with dry run, project updates, milestones, goals, open-org structure for non-guest members, agent-attributed work on a handed task with `task brief` — `dailybot plan tasks` for the workspace and `dailybot plan task` for one task), and **manage per-repo API keys** through `.dailybot/env.json` (pack baseline `dailybot-cli >= 3.9.0`; Plan needs `>= 3.25.0`). Routes to the right sub-skill based on intent. Use when the developer mentions Dailybot or wants to interact with their team.
-version: "3.25.2"
+version: "3.25.6"
 documentation_url: https://www.dailybot.com/skill.md
 user-invocable: true
 metadata: {"openclaw":{"emoji":"📡","homepage":"https://dailybot.com","requires":{"anyBins":["dailybot","curl"]},"primaryEnv":"DAILYBOT_API_KEY","install":[{"id":"cli-install-script","kind":"download","url":"https://cli.dailybot.com/install.sh","label":"Install Dailybot CLI (official script — preferred on Linux/macOS)"},{"id":"pip","kind":"pip","package":"dailybot-cli","bins":["dailybot"],"label":"Install Dailybot CLI via pip (fallback if binary fails)"}]}}
@@ -32,9 +32,11 @@ no network fetch is required** to know what to do. Run first-run setup in order:
    installer and installs **only after the developer confirms**. Confirm with
    `dailybot --version` (minimum `>= 3.9.0` — the skill-pack baseline for
    every sub-skill; **`dailybot-tasks` (Plan) needs `>= 3.25.0`**, and the
-   recommended install is the latest CLI — currently **`3.25.1`**).
-2. **Authenticate.** `dailybot login` (email OTP) **or** set `DAILYBOT_API_KEY` —
-   see [`shared/auth.md`](shared/auth.md). Credentials are stored owner-only
+   recommended install is the latest CLI — `dailybot upgrade`, see
+   [PyPI](https://pypi.org/project/dailybot-cli/)).
+2. **Authenticate.** `dailybot login` (email OTP, or `--device` for browser
+   sign-in) **or** set `DAILYBOT_API_KEY` — see [`shared/auth.md`](shared/auth.md).
+   Multi-org sign-in (`--email --code --org`) needs `>= 3.29.6`. Credentials are stored owner-only
    (`0600`) and masked in all output.
 3. **Turn on autonomous reporting (opt-in).** So reporting fires without invoking
    the skill each session, offer the auto-activation trigger and the `dailybot hook`
@@ -113,6 +115,9 @@ reporting, ships **inside this skill** — follow **[Start here (first run)](#st
 > **Kudos `--send-as-user` (give kudos in another member's name, org admins only)
 > needs `>= 3.30.0`.** Every other kudos command is in the baseline.
 > **`dailybot-messenger` (`agent connect` / `ask` / `replies`) needs `>= 3.31.0`.**
+> **Multi-org sign-in (`dailybot login --email --code --org`) needs `>= 3.29.6`**:
+> Dailybot chooses the organization when the code is verified, and every CLI
+> before 3.29.6 cannot finish it. Single-organization sign-in is in the baseline.
 > **Recommended install / upgrade target: latest release** —
 > `dailybot upgrade` (or `pip install --upgrade dailybot-cli`) always satisfies
 > both floors and picks up the guest/role refusal wording agents should surface.
@@ -128,7 +133,8 @@ reporting, ships **inside this skill** — follow **[Start here (first run)](#st
 > workflows), interactive chat buttons (approvals, workflow triggers, modals,
 > callbacks), `workflow trigger`, the shared list query flags, machine-readable
 > error codes, **and Plan (Beta)** — is available at `3.25.1`; kudos
-> `--send-as-user` needs `3.30.0`; the messenger needs `3.31.0`.
+> `--send-as-user` needs `3.30.0`; the messenger needs `3.31.0`; multi-org
+> sign-in needs `3.29.6`.
 
 ### Why this minimum
 

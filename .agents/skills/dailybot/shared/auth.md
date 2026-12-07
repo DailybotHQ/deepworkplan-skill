@@ -248,6 +248,14 @@ dailybot status --auth 2>&1
 
 If already authenticated — skip to "3. Check agent profile."
 
+**A paid-plan message is not a failed login — this applies to every
+`dailybot status --auth` in this file** (this check, and the verify after any
+sign-in). On a free-plan organization it can answer that the check needs a paid
+plan (older CLIs word it as "Login session is invalid or expired"). Confirm with
+`dailybot me`: if it shows the developer, they are signed in — skip to
+"3. Check agent profile." Never start the OTP flow over a valid session. If
+`dailybot me` fails too, the session really is gone: run the login below.
+
 If not authenticated, guide the developer through login **one step at a
 time**. Most developers already belong to a Dailybot organization through
 their team — always start with login, not registration.
@@ -257,7 +265,27 @@ env var → stored key (`dailybot config key=...`) → login session.
 
 ### OTP login flow
 
-**Start with only this question:**
+**Before requesting an email or a code, check the CLI version.** Run `dailybot --version`.
+If it is older than `3.29.6`, offer `dailybot upgrade` (with consent) **before**
+requesting a code: you only learn whether the account has several organizations
+after the code is verified, and a CLI before 3.29.6 cannot finish a multi-org
+sign-in. (A single-organization account still signs in on an older CLI, but
+you cannot know that in advance: if the developer declines the upgrade,
+continue with the code anyway.)
+
+**Start with only this question** (on CLI `>= 3.29.0`; the line for older
+CLIs follows):
+
+> "To connect Dailybot, I need to log in with your account.
+>
+> **What email address do you use for Dailybot?**
+>
+> (If you'd rather do it yourself, run `dailybot login` in your terminal — or
+> `dailybot login --device` to approve the sign-in in your browser, which also
+> works over SSH — and let me know when you're done.)"
+
+**On a CLI below `3.29.0`**, which has no `--device`, start with this question
+instead:
 
 > "To connect Dailybot, I need to log in with your account.
 >
@@ -267,7 +295,8 @@ env var → stored key (`dailybot config key=...`) → login session.
 > let me know when you're done.)"
 
 If they prefer to handle it themselves — wait for confirmation, verify with
-`dailybot status --auth`, continue.
+`dailybot status --auth` (a paid-plan answer: confirm with `dailybot me`, see
+above), continue.
 
 If they provide their email, proceed one step at a time:
 
@@ -276,7 +305,69 @@ If they provide their email, proceed one step at a time:
 3. `dailybot login --email=<their-email> --code=<their-code>`
 4. If output lists multiple organizations, show the list and ask them to pick one
 5. If needed: `dailybot login --email=<their-email> --code=<their-code> --org=<selected-uuid>`
-6. Verify: `dailybot status --auth`
+   — reuse the **same** code; never re-run step 1 here (a new code invalidates it)
+6. Verify: `dailybot status --auth` — a paid-plan answer here is a success:
+   confirm with `dailybot me` (see above); do not request another code
+
+**Multi-org sign-in needs `dailybot-cli >= 3.29.6`.** Dailybot chooses the
+organization when the code is verified, so step 5 cannot finish on any CLI
+before 3.29.6 — which is why the version check above comes before step 1. If
+the CLI is still below 3.29.6 (the upgrade was declined earlier) and the
+sign-in runs into the organization choice — the list appears at step 4, or
+step 3 or step 5 fails over the organization even without a list (3.29.4 and
+3.29.5 can fail that way) — stop and re-offer `dailybot upgrade` once, with
+consent. Only after `dailybot --version` shows `>= 3.29.6`, resume where it
+failed with the **same** code:
+
+- **No organization list was shown:** re-run step 3; when it now shows the list,
+  continue with steps 4 and 5 (same code).
+- **A list was shown, nothing picked yet:** show that list again (or re-run
+  step 3 if it is no longer at hand), let the developer pick, then run step 5.
+- **An organization was already picked:** run step 5.
+
+If they decline again or the upgrade did not take, stop —
+do not loop the offer and never re-run step 1. Then, by the version you know:
+on `>= 3.29.0`, offer `dailybot login --device` (the browser finishes the
+organization choice); below `3.29.0`, say plainly that this account needs a CLI
+upgrade to sign in and stop — do not suggest a command the CLI does not have,
+and do not send them to an API key (free-plan organizations cannot use one).
+
+`dailybot login --device` prints a link and a short code to approve in any
+browser where the developer uses Dailybot (it works over SSH). Do not try to
+drive it for them — the approval happens in their browser.
+
+**What the sign-in doors tell you (and what they don't):**
+
+- Step 1 always answers the same "a code is on its way" sentence with an empty
+  organization list, whether or not the email has a Dailybot account; the
+  organizations come from step 3, once the code is proven. It does not confirm the account: if no
+  code arrives, check the address and spam before trying again.
+- A **429** on either step is a wait, not a wrong code. Show the CLI's sentence
+  and the time it names to the developer as-is (what to wait for depends on the
+  code), then:
+  - `otp_cooldown` (one code per email every 30 seconds), by the step that got
+    it:
+    - **Step 1:** the code already sent is still valid — the wait only limits
+      requesting another one. Do **not** re-run step 1; right away, tell the
+      developer that the code in their inbox still works now (the wait only
+      applies if they need a new one), ask for it (step 2) and verify it once
+      (step 3). Only if the developer confirms none arrived, wait out the time
+      shown, then run step 1 once, ask for the new code (step 2), and verify it
+      once (step 3).
+    - **Step 3 or step 5:** after the wait, one more attempt on that same step
+      with the same code (and the same `--org` on step 5).
+  - `otp_attempts_exceeded` (5 wrong codes lock the email for 15 minutes, even
+    if a new code is requested meanwhile): wait out the lock, then request
+    **one** new code (step 1), ask for that new code in the inbox (step 2), and
+    verify it once (step 3).
+  - Never retry in a loop, and never request a new code during a wait to get
+    around it.
+  - **After any of these, continue the numbered flow** from the step you reached:
+    a verified code on a multi-org account shows the organization list, so steps
+    4 and 5 still follow with that same code.
+- A password change or reset ends every CLI login and browser sign-in for that
+  person (API keys keep working). The next command answers that the sign-in
+  ended: run the login again, don't retry.
 
 ### API key alternative
 
@@ -301,7 +392,8 @@ offer standalone registration:
    Or with email: `dailybot agent register --org-name "<org_name>" --agent-name "<agent_tool>" --email <their-email>`
 3. The command creates an org, generates an API key, and saves an agent profile automatically
 4. Output includes a **claim URL** — tell the developer: *"Share this with your team admin to connect Dailybot to Slack, Teams, Discord, or Google Chat. It expires in 30 days."*
-5. Verify: `dailybot status --auth`
+5. Verify: `dailybot status --auth` (a paid-plan answer is a success: confirm with
+   `dailybot me`, see section 2)
 
 **Never proactively suggest `dailybot agent register`.** Only offer it if the
 developer clearly states they have no existing account.
@@ -447,7 +539,8 @@ dailybot status --auth 2>&1
 
 The output shows both the API key status and the Bearer session status. If
 neither is present, guide the developer through `dailybot login` (Section 2) or
-ask them to set `DAILYBOT_API_KEY`.
+ask them to set `DAILYBOT_API_KEY`. A paid-plan answer is not a missing session:
+confirm with `dailybot me` (Section 2).
 
 ### Config directory override
 
