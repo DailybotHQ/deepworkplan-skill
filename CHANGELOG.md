@@ -11,6 +11,20 @@ the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 > hand-written part is an optional `## [Unreleased]` block above the newest
 > version: the next stable release folds its body into its own section.
 
+## [8.1.5] — 2026-12-07
+
+### Changes
+
+- Merge pull request #119 from DailybotHQ/chore/pins-latest-reviewer-dailybot
+- fix(addon): pin coding-agents-kit v1.6.2, devcontainer-kit v1.5.1 and DeepWorkPlan Vim v1.1.4
+- fix(addon): pin AI Diff Reviewer v3.4.4, its latest release
+- fix(addon): do not present the skill pack version as the Dailybot CLI release
+- fix(addon): pin AI Diff Reviewer v3.4.3 and the Dailybot skill v3.25.6
+- Merge pull request #118 from DailybotHQ/ci/dogfood-from-pins [skip release]
+- docs(ci): the dogfood follows the pack's pins in the editing policy and failure table
+- ci(release): vendor dailybot and ai-diff-reviewer at the pack's pins, never latest
+
+
 ## [8.1.4] — 2026-12-06
 
 ### Changes
