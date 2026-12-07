@@ -1,7 +1,7 @@
 ---
 name: dailybot-checkin
 description: Drive the full check-in lifecycle via Dailybot — list and complete pending check-ins, see pending/completed status for a day, inspect a check-in's questions and schedule, browse response history, edit or reset a submitted response, and backfill or future-date responses. Also authors check-ins — create and configure a check-in (schedule, participants, reminders, privacy, smart/AI) and manage its questions (types, report titles, variations, conditional logic). Works headless with an API key. Use when the developer asks to fill in their standup, answer daily questions, check what check-ins they have, edit or reset a check-in, review past responses, or create/configure a check-in. Do not use for free-text progress reports — those go through dailybot-report.
-version: "3.25.2"
+version: "3.25.6"
 documentation_url: https://www.dailybot.com/skill.md
 user-invocable: true
 metadata: {"openclaw":{"emoji":"✅","homepage":"https://dailybot.com","requires":{"anyBins":["dailybot","curl"]},"primaryEnv":"DAILYBOT_API_KEY","install":[{"id":"cli-install-script","kind":"download","url":"https://cli.dailybot.com/install.sh","label":"Install Dailybot CLI (official script — preferred on Linux/macOS)"},{"id":"pip","kind":"pip","package":"dailybot-cli","bins":["dailybot"],"label":"Install Dailybot CLI via pip (fallback if binary fails)"}]}}
@@ -832,18 +832,10 @@ curl -s -X POST \
 
 ### Obtaining a Bearer token programmatically
 
-```bash
-# Step 1 — request OTP
-curl -s -X POST https://api.dailybot.com/v1/cli/request-code/ \
-  -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com"}'
-
-# Step 2 — verify OTP (returns token)
-curl -s -X POST https://api.dailybot.com/v1/cli/verify-code/ \
-  -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","code":"123456"}'
-# → {"token":"<bearer-token>","organization":"Org Name"}
-```
+Use the OTP round trip in
+[`../shared/http-fallback.md`](../shared/http-fallback.md#obtaining-a-bearer-token-programmatically)
+(`/v1/cli/auth/request-code/` then `/v1/cli/auth/verify-code/`, with the
+multi-org second verify). It is kept in one place so the doors never drift.
 
 ---
 

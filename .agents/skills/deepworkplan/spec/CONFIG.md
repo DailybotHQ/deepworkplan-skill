@@ -33,12 +33,12 @@ Both files share one shape:
 {
   "benchmark": { "enabled": true, "learnings": true },
   "addons": {
-    "ai-diff-reviewer": { "enabled": true, "version": "v3.4.1" },
+    "ai-diff-reviewer": { "enabled": true, "version": "v3.4.4" },
     "herdr":            { "enabled": true, "version": "v2.4.2" },
     "agentkit":         { "enabled": false },
-    "devcontainer":     { "enabled": true, "version": "v1.5.0" },
-    "vim":              { "enabled": true, "version": "v1.1.2" },
-    "dailybot":         { "enabled": true, "version": "v3.25.2" }
+    "devcontainer":     { "enabled": true, "version": "v1.5.1" },
+    "vim":              { "enabled": true, "version": "v1.1.4" },
+    "dailybot":         { "enabled": true, "version": "v3.25.6" }
   }
 }
 ```

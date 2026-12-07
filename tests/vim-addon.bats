@@ -26,7 +26,7 @@ setup() {
     SPEC="$SK/spec/ADDONS.md"
     README="$SK/addons/README.md"
     ONBOARD="$SK/onboard/addons.md"
-    PIN_TAG="v1.1.2"
+    PIN_TAG="v1.1.4"
 }
 
 vim_doc_has() {

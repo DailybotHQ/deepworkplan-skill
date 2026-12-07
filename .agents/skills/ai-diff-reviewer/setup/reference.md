@@ -686,7 +686,7 @@ with `convergence-policy: first-pass-exhaustive` as the default, so
 consumers who don't configure anything get IAR automatically with the
 recommended profile. Critical severity findings ALWAYS surface
 unconditionally — a hardcoded safety rail that no policy can bypass.
-Full spec: [docs/ITERATION_AWARENESS.md](../../../docs/ITERATION_AWARENESS.md).
+Full spec: [Iteration-Aware Review specification](https://github.com/DailybotHQ/ai-diff-reviewer/blob/0083490ebc3a6e3dc87922c1ee711578c196e2d6/docs/ITERATION_AWARENESS.md).
 
 **Incremental follow-up mode (v2.1.0+, no input needed):** on rounds 2+
 with a trusted delta (the previously reviewed head is an ancestor of

@@ -15,10 +15,10 @@ actually verified (`--ignore-missing` alone would pass with none).
 coding-agents-kit (`agentkit`):
 
 ```bash
-git clone --branch v1.6.1 --depth 1 https://github.com/DailybotHQ/coding-agents-kit cak
-git -C cak describe --tags --exact-match            # must print v1.6.1
-curl -fsSL https://github.com/DailybotHQ/coding-agents-kit/releases/download/v1.6.1/SHA256SUMS -o cak.SHA256SUMS
-echo "d3dc0c9a8a24832704a32f76d931565e8482c4d5a486b6529873f18f30e9e097  cak.SHA256SUMS" | shasum -a 256 -c   # the pinned digest
+git clone --branch v1.6.2 --depth 1 https://github.com/DailybotHQ/coding-agents-kit cak
+git -C cak describe --tags --exact-match            # must print v1.6.2
+curl -fsSL https://github.com/DailybotHQ/coding-agents-kit/releases/download/v1.6.2/SHA256SUMS -o cak.SHA256SUMS
+echo "c0047854b628147d06651635d9122a158f901746d9a113b7f2e9b3aa6f92c5c0  cak.SHA256SUMS" | shasum -a 256 -c   # the pinned digest
 (cd cak && shasum -a 256 -c --ignore-missing ../cak.SHA256SUMS)       # must exit 0
 (cd cak && shasum -a 256 -c --ignore-missing ../cak.SHA256SUMS | grep -c ': OK$')   # must print a number above 0
 ./cak/install.sh
@@ -27,10 +27,10 @@ echo "d3dc0c9a8a24832704a32f76d931565e8482c4d5a486b6529873f18f30e9e097  cak.SHA2
 devcontainer-kit (`devcontainer`):
 
 ```bash
-git clone --branch v1.5.0 --depth 1 https://github.com/DailybotHQ/devcontainer-kit dck
-git -C dck describe --tags --exact-match            # must print v1.5.0
-curl -fsSL https://github.com/DailybotHQ/devcontainer-kit/releases/download/v1.5.0/SHA256SUMS -o dck.SHA256SUMS
-echo "e050901c72f2dfc67c6a6bc7b57addd3b5a920829a72084892d89e8f46bc9b4e  dck.SHA256SUMS" | shasum -a 256 -c   # the pinned digest
+git clone --branch v1.5.1 --depth 1 https://github.com/DailybotHQ/devcontainer-kit dck
+git -C dck describe --tags --exact-match            # must print v1.5.1
+curl -fsSL https://github.com/DailybotHQ/devcontainer-kit/releases/download/v1.5.1/SHA256SUMS -o dck.SHA256SUMS
+echo "6420408aea983eaadb5538ecac2edfd436a4bae1c595a559da9e5008af4f38f1  dck.SHA256SUMS" | shasum -a 256 -c   # the pinned digest
 (cd dck && shasum -a 256 -c --ignore-missing ../dck.SHA256SUMS)       # must exit 0
 (cd dck && shasum -a 256 -c --ignore-missing ../dck.SHA256SUMS | grep -c ': OK$')   # must print a number above 0
 ./dck/install.sh
