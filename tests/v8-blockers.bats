@@ -57,6 +57,8 @@ for c in doc['acceptance']['criteria']:
     c['accepted_evidence'] = ['observed']
 json.dump(doc, open(sys.argv[2], 'w'), indent=2)
 PY
+  # the verbatim request a v8 materialize requires (create/v6.md)
+  mkdir -p "$PLAN/analysis_results" && printf 'bats fixture request\n' > "$PLAN/analysis_results/HUMAN_NOTE.md"
   run python3 "$LEDGER" --plan "$PLAN" materialize --contract "$PLAN/draft.json" --authority bats --mechanism plan_authorship
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   T1="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tasks"][0]["id"])' "$PLAN/contract.json")"
@@ -314,6 +316,8 @@ for c in doc['acceptance']['criteria']:
     c['accepted_evidence'] = ['observed']
 json.dump(doc, open(sys.argv[2], 'w'), indent=2)
 PY
+  # the verbatim request a v8 materialize requires (create/v6.md)
+  mkdir -p "$PLAN/analysis_results" && printf 'bats fixture request\n' > "$PLAN/analysis_results/HUMAN_NOTE.md"
   run python3 "$LEDGER" --plan "$PLAN" materialize --contract "$PLAN/draft.json" --authority bats --mechanism plan_authorship
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   python3 "$LEDGER" --plan "$PLAN" start --task "$T1" >/dev/null

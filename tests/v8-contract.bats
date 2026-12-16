@@ -117,6 +117,20 @@ doc['scope']['allowed_paths'] = ['src/']
 for t in doc['tasks']:
     t['touched_surface'] = ['src/']; t['prerequisites'] = []
 doc['autonomy'] = {'brain': False, 'queue': 'prompt-lead'}"
+  # without the verbatim request a v8 materialize is refused and writes
+  # nothing (create/v6.md: keep the request verbatim, then review)
+  for mech in plan_authorship pre_authorization; do
+    run python3 "$LEDGER" --plan "$PLAN" materialize --contract "$PLAN/draft.json" --authority bats --mechanism "$mech"
+    [ "$status" -ne 0 ] || return 1
+    [[ "$output" == *"HUMAN_NOTE.md"* ]] || return 1
+    [ ! -e "$PLAN/manifest.json" ] && [ ! -e "$PLAN/contract.json" ] && [ ! -e "$PLAN/journal.ndjson" ] || return 1
+  done
+  # an empty note is no request either
+  : > "$PLAN/analysis_results/HUMAN_NOTE.md"
+  run python3 "$LEDGER" --plan "$PLAN" materialize --contract "$PLAN/draft.json" --authority bats --mechanism pre_authorization
+  [ "$status" -ne 0 ] || return 1
+  # the verbatim request a v8 materialize requires (create/v6.md)
+  mkdir -p "$PLAN/analysis_results" && printf 'bats fixture request\n' > "$PLAN/analysis_results/HUMAN_NOTE.md"
   run python3 "$LEDGER" --plan "$PLAN" materialize --contract "$PLAN/draft.json" --authority bats --mechanism pre_authorization
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   grep -q 'plan-manifest/v7.json' "$PLAN/manifest.json"

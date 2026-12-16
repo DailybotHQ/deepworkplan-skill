@@ -246,8 +246,18 @@ def materialize_plan(plan_dir, contract_file, authority='developer',
             % (contract.get('plan'), folder))
     cid = contract_v6.compute_contract_id(contract)
     digest = plan_markdown_digest(plan_dir)
-    manifest_url = MANIFEST_URL_BY_GENERATION[
-        contract_v6.contract_generation(contract)]
+    generation = contract_v6.contract_generation(contract)
+    note_path = os.path.join(plan_dir, 'analysis_results', 'HUMAN_NOTE.md')
+    if generation == 'v8' and not (os.path.isfile(note_path) and
+                                   os.path.getsize(note_path) > 0):
+        # every plan keeps the human's request verbatim (create/v6.md);
+        # a v8 approval is recorded only next to it - the approved
+        # contract binds, the note is what it was derived from
+        raise LedgerError(
+            'materialize refused: no analysis_results/HUMAN_NOTE.md - '
+            'write the human\'s request verbatim there first (create/v6.md: '
+            'keep the request verbatim, then review); nothing was written')
+    manifest_url = MANIFEST_URL_BY_GENERATION[generation]
 
     # -- 1. manifest: the contract pointer (written first, A12) ----------
     manifest_path = os.path.join(plan_dir, 'manifest.json')
