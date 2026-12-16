@@ -117,6 +117,8 @@ doc = json.load(open(sys.argv[1]))
 doc['plan'] = 'PLAN_standalone_bats'
 for task in doc['tasks']:
     task['touched_surface'] = ['src/product.py']
+    for intent in task['gate_intent']:  # the declared check (D1 binding)
+        intent['check'] = 'python3 --version'
 doc['scope']['allowed_command_classes'] = ['python3']
 doc['scope']['allowed_paths'] = ['src/']
 doc.pop('contract_id', None)

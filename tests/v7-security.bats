@@ -41,6 +41,9 @@ doc['scope']['allowed_command_classes'] = ['python3']
 for t in doc['tasks']:
     t['touched_surface'] = ['src/']
     t['prerequisites'] = []  # ordering is covered by tests/v7-contract.bats (X-3)
+    # the gate runner records evidence only for the declared check
+    for g in t['gate_intent']:
+        g['check'] = 'python3 --version'
 json.dump(doc, open(sys.argv[2], 'w'))
 PY
   python3 "$LEDGER" --plan "$PLAN" materialize --contract "$PLAN/draft.json" --authority bats >/dev/null

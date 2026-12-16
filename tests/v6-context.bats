@@ -39,6 +39,10 @@ doc = json.load(open(sys.argv[1]))
 doc['plan'] = 'PLAN_context_bats'
 for task in doc['tasks']:
     task['touched_surface'] = ['src/product.py']
+    # the gate runner records evidence only for the declared check: the
+    # check runs the product, so a test drives a gate's outcome through it
+    for intent in task['gate_intent']:
+        intent['check'] = 'python3 src/product.py'
 doc['scope']['allowed_command_classes'] = ['python3']
 doc['acceptance']['criteria'][0]['control'] = {
     'kind': os.environ.get('CTRL', 'regression'),
@@ -140,7 +144,7 @@ PY
   _start
   printf 'def validate(x):\n    return True\n' > "$TEST_REPO/src/product.py"
   run python3 "$LEDGER" --plan "$PLAN" gate --task "$TASK" \
-    --criterion "$AC" --json '"python3 -c \"exit(0)\""'
+    --criterion "$AC" --json '"python3 src/product.py"'
   [ "$status" -eq 0 ]
   [ "$(_manifest_field x "doc['next_action']['step']")" = "control" ]
 }
@@ -150,7 +154,7 @@ PY
   _approve
   _start
   run python3 "$LEDGER" --plan "$PLAN" gate --task "$TASK" \
-    --criterion "$AC" --json '"python3 -c \"exit(0)\""'
+    --criterion "$AC" --json '"python3 src/product.py"'
   [ "$status" -eq 0 ]
   [ "$(_manifest_field x "doc['next_action']['step']")" = "complete" ]
 }
@@ -159,11 +163,13 @@ PY
   _write_contract exempt
   _approve
   _start
+  printf 'raise SystemExit(3)\n' > "$TEST_REPO/src/product.py"
   run python3 "$LEDGER" --plan "$PLAN" gate --task "$TASK" \
-    --criterion "$AC" --json '"python3 -c \"exit(3)\""'
+    --criterion "$AC" --json '"python3 src/product.py"'
   [ "$status" -eq 1 ]
+  printf 'def validate(x):\n    return True\n' > "$TEST_REPO/src/product.py"
   run python3 "$LEDGER" --plan "$PLAN" gate --task "$TASK" \
-    --criterion "$AC" --json '"python3 -c \"exit(0)\""'
+    --criterion "$AC" --json '"python3 src/product.py"'
   [ "$status" -eq 0 ]
   [ "$(_manifest_field x "[e for e in doc['dead_ends'] if e['kind']=='failed_gate'][0]['exit_code']")" = "3" ]
   [ "$(_manifest_field x "'gates/' in [e for e in doc['dead_ends'] if e['kind']=='failed_gate'][0]['cause']")" = "True" ]
@@ -288,8 +294,10 @@ PY
   _write_contract exempt
   _approve
   _start
+  printf 'raise SystemExit(9)\n' > "$TEST_REPO/src/product.py"
   run python3 "$LEDGER" --plan "$PLAN" gate --task "$TASK" \
-    --criterion "$AC" --json '"python3 -c \"exit(9)\""'
+    --criterion "$AC" --json '"python3 src/product.py"'
+  [ "$status" -eq 1 ]
   run python3 "$CONTEXT" --plan "$PLAN" manifest --task "$TASK" --md
   [ "$status" -eq 0 ]
   grep -q '## Authorization' <<<"$output"

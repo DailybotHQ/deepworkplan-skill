@@ -408,6 +408,31 @@ PY
   [ "$status" -eq 3 ]
   run python3 "$LEDGER" --plan "$plan" start --task T-02-broken-evidence-task
   [ "$status" -eq 0 ]
+  # the migrated contract is records-only: it declares the v5 command (or a
+  # prose record) as each check, so a re-run of an undeclared command is
+  # refused - observed evidence comes only from a declared check (D1)
+  journal_before="$(cat "$plan/journal.ndjson")"
+  run python3 "$LEDGER" --plan "$plan" gate --task T-02-broken-evidence-task \
+    --criterion AC-t02-broken-evidence-task --json '"true"'
+  [ "$status" -ne 0 ]
+  printf '%s' "$output" | grep -qF 'is not the check task T-02-broken-evidence-task declares'
+  [ "$journal_before" = "$(cat "$plan/journal.ndjson")" ]
+  # continuation declares runnable checks through a contract amendment (the
+  # imported v5 command keeps its check, so its class is declared too)
+  python3 - "$plan/contract.json" "$TEST_REPO/r2.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1]))
+doc['scope']['allowed_command_classes'] = ['true', 'bats']
+for t in doc['tasks']:
+    if t['id'] in ('T-02-broken-evidence-task', 'T-03-pending-task'):
+        for g in t['gate_intent']:
+            g['check'] = 'true'
+json.dump(doc, open(sys.argv[2], 'w'), indent=2)
+PY
+  run python3 "$LEDGER" --plan "$plan" amend --contract "$TEST_REPO/r2.json" \
+    --authority tester --note 'declare runnable checks for the migrated tasks' \
+    --human-note "$BATS_TEST_DIRNAME/fixtures/v6/human-note.md"
+  [ "$status" -eq 0 ]
   run python3 "$LEDGER" --plan "$plan" gate --task T-02-broken-evidence-task \
     --criterion AC-t02-broken-evidence-task --json '"true"'
   [ "$status" -eq 0 ]

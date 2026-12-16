@@ -50,6 +50,10 @@ doc['acceptance']['criteria'].append({
     'accepted_evidence': ['asserted']})
 for t in doc['tasks']:
     t['touched_surface'] = ['src/product.py']
+    # the gate runner records evidence only for the declared check: every
+    # gate this suite runs is the check it declares
+    for g in t['gate_intent']:
+        g['check'] = 'python3 --version'
     if t['id'] == 'T-ship-validator':
         t['gate_intent'].append({'criterion': 'AC-human-review',
                                  'check': 'python3 --version'})
