@@ -52,6 +52,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -248,8 +249,11 @@ def materialize_plan(plan_dir, contract_file, authority='developer',
     digest = plan_markdown_digest(plan_dir)
     generation = contract_v6.contract_generation(contract)
     note_path = os.path.join(plan_dir, 'analysis_results', 'HUMAN_NOTE.md')
-    if generation == 'v8' and not (os.path.isfile(note_path) and
-                                   os.path.getsize(note_path) > 0):
+    note_text = ''
+    if os.path.isfile(note_path):
+        with open(note_path, encoding='utf-8', errors='replace') as fh:
+            note_text = fh.read().strip()
+    if generation == 'v8' and not note_text:
         # every plan keeps the human's request verbatim (create/v6.md);
         # a v8 approval is recorded only next to it - the approved
         # contract binds, the note is what it was derived from
@@ -584,11 +588,19 @@ class CooperativeLock:
 # the deterministic core can never disagree about what "satisfied" means.
 
 def normalize_command(command):
-    """A gate command as one whitespace-normalized string (a JSON string or
-    an argv list): the form a run is compared with its declared check in."""
-    text = command if isinstance(command, str) else ' '.join(
-        str(part) for part in (command or []))
-    return ' '.join(text.split())
+    """A gate command in canonical shell form: a JSON string is split into
+    shell words, an argv list is taken as its words, and the words are
+    re-quoted with shlex.join. Comparing words (not whitespace-collapsed
+    text) keeps `grep "a  b"` and `grep "a b"` distinct, and an argv list
+    matches a declared check only when it is exactly that check's words."""
+    if isinstance(command, str):
+        try:
+            words = shlex.split(command)
+        except ValueError:  # unbalanced quotes: compare the raw words
+            words = command.split()
+    else:
+        words = [str(part) for part in (command or [])]
+    return shlex.join(words)
 
 
 def declared_checks_for(task, criterion):
@@ -618,7 +630,11 @@ def undeclared_gate_runs(contracts, events):
         by_id[cid] = doc
     out = []
     for event in events:
-        if event.get('type') != 'gate_run':
+        # only observed runs claim the declared check ran: a sign-off
+        # (trust asserted) and an imported v5 record (trust imported) carry
+        # their own provenance and are judged by their own rules
+        if event.get('type') != 'gate_run' or \
+                event.get('trust', 'observed') != 'observed':
             continue
         task, criterion = event.get('task'), event.get('criterion')
         command = normalize_command(event.get('command'))
@@ -1297,7 +1313,7 @@ class Writer:
             fh.write('$ %s\n\n--- stdout ---\n%s\n--- stderr ---\n%s\n'
                      '--- exit %d ---\n' % (command, out, err, exit_code))
         payload = {'command': command if isinstance(command, str)
-                   else ' '.join(command),
+                   else shlex.join(command),
                    'cwd': os.path.abspath(gate_cwd),
                    'timeout_seconds': timeout,
                    'exit_code': exit_code,

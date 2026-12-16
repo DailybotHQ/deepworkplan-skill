@@ -178,7 +178,9 @@ legacy: resolve an optional selector with `../shared/plan_paths.py --plans-dir
   generation and points into its chain, the journal is untorn and valid, an
   `approval` cites the live contract id, and `state.json` agrees with the
   projection (stale = advisory; regenerate via `ledger.py project`, never
-  hand-edit). Completion is derived from gate evidence. The v5 lifecycle
+  hand-edit), and every observed `gate_run` ran the check its task declares
+  for its criterion (a mismatch fails by seq; sign-offs and imported
+  records are exempt). Completion is derived from gate evidence. The v5 lifecycle
   checks below apply to v5-and-older plans only; the v5 finalization
   refuses a v6/v7 plan (D2-10). Generations coexist; none is migrated here.
 

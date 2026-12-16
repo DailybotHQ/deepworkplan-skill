@@ -501,7 +501,16 @@ read-time checks report what the records can show.
 execution, never by declaration. `gate_run` records exist only through
 `ledger.py gate` — the helper itself executes the command with declared
 cwd, timeout and captured logs, bound at execution time to one criterion
-the task's `gate_intent` declares and to a started task; a mediated
+the task's `gate_intent` declares and to a started task. The executed
+command MUST be that intent's `check` (compared as shell words, so
+whitespace between words is insignificant and quoting is not); any other
+command is refused and records nothing, because a run of a command the
+agent chose is not evidence for the check the contract declared, and
+changing the check is a contract amendment. Read-time conformance
+reports any `observed` `gate_run` whose command is not the check its
+cited contract revision declares (a journal written before the runner
+enforced this, or by hand), by seq; asserted sign-offs and imported
+records are not judged by this rule. A mediated
 `append` of a `gate_run` is refused outright. Outside the gate executor
 exactly two `observed` paths exist: `resource_sample` metering written by
 a `host_adapter` actor citing an evidence artifact that resolves, and the

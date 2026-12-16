@@ -3,7 +3,8 @@
 # contract declares for a criterion. `ledger.py gate` refuses any other
 # command — even one inside scope.allowed_command_classes such as
 # `python3 -c pass` — and records nothing; whitespace-only differences from
-# the declared check are the same check. A journal that already carries a
+# the declared check are the same check (shell words are compared). Only
+# observed runs are judged: a human sign-off (trust asserted) is not one. A journal that already carries a
 # gate_run for an undeclared command (written before the runner enforced the
 # binding, or by hand) fails conformance by seq and is listed by the
 # compliance audit.
@@ -44,15 +45,26 @@ teardown() {
   fi
 }
 
-# Materialize the v6 fixture unchanged except for its plan name; start the
-# task whose declared check is $CHECK.
+# Materialize the v6 fixture unchanged except for its plan name (and, with
+# `signoff`, an asserted-only AC-human-review); start the task whose
+# declared check is $CHECK.
 _started() {
-  python3 - "$FIXTURE" "$PLAN/draft.json" <<'PY'
+  python3 - "$FIXTURE" "$PLAN/draft.json" "${1:-}" <<'PY'
 import json, sys
 doc = json.load(open(sys.argv[1]))
 doc.pop('contract_id', None)
 doc['plan'] = 'PLAN_gate_binding'
 doc['invariants'] = []  # invariant enforcement is covered by tests/v7-amend.bats
+if sys.argv[3] == 'signoff':
+    # an owned, asserted-only criterion that closes through a sign-off
+    doc['acceptance']['criteria'].append({
+        'id': 'AC-human-review', 'statement': 'A human reviewed the diff.',
+        'observable_check': 'review sign-off recorded',
+        'accepted_evidence': ['asserted']})
+    for t in doc['tasks']:
+        if t['id'] == 'T-publish-schemas':
+            t['gate_intent'].append({'criterion': 'AC-human-review',
+                                     'check': 'review sign-off recorded'})
 json.dump(doc, open(sys.argv[2], 'w'), indent=2, sort_keys=True)
 PY
   (
@@ -114,7 +126,7 @@ PY
   run _gate '"  python3\tscripts/check-schema-contract.py   "'
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   [[ "$output" == "RAN: exit 0"* ]] || return 1
-  # the argv form joins to the same normalized check
+  # the argv form with exactly the check's words is the same check
   run _gate '["python3", "scripts/check-schema-contract.py"]'
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   [ "$(_gate_runs)" -ge 1 ]
@@ -123,6 +135,32 @@ PY
   run _gate '"python3 scripts/check-schema-contract.py --skip"'
   [ "$status" -ne 0 ]
   [[ "$output" == *"is not the check task"* ]] || return 1
+  # words are compared, not collapsed text: one argv word holding a space
+  # is not the check's two words
+  run _gate '["python3 scripts/check-schema-contract.py"]'
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"is not the check task"* ]] || return 1
+}
+
+@test "a human sign-off is not an undeclared gate run: conformance stays clean" {
+  _started signoff || return 1
+  printf 'Reviewed by a human.\n' > "$PLAN/analysis_results/REVIEW_NOTE.md"
+  run _gate "\"$CHECK\""
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  run bash -c "cd '$TEST_REPO' && python3 '$LEDGER' --plan '$PLAN' signoff --task '$TASK' --criterion AC-human-review --evidence-path analysis_results/REVIEW_NOTE.md --authority 'Ada Reviewer'"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  grep -q '"trust":"asserted"' "$PLAN/journal.ndjson" || return 1
+  run bash "$CONF" --plan "$PLAN" "$TEST_REPO"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [[ "$output" != *"not the check the task declares"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"every gate_run ran the check its task declares"* ]] || { echo "$output"; return 1; }
+  run python3 "$AUDIT" "$PLAN" --json
+  [ "$status" -eq 0 ]
+  python3 -c '
+import json, sys
+plan = json.loads(sys.stdin.read())["plans"][0]
+assert plan["gate_runs_not_declared_check"] == [], plan
+' <<<"$output"
 }
 
 @test "a recorded gate_run for an undeclared command fails conformance by seq and is audited" {
