@@ -5,7 +5,9 @@ A looping agent that is told "continue the plan" runs this instead of the
 whole resume flow: one small, bounded read that names exactly one action
 (spec/PLAN_STATE.md section 10, schema dwp-next-action/v1):
 
-    done            every task is complete; nothing to do
+    done            every task is complete; for a v8 plan `final_review`
+                    says whether the Final Review is still owed (then
+                    `needs` names it and the Completion section runs next)
     blocked         an active blocker; `needs` says what unblocks it
     accept_handoff  a handoff packet waits; accept it with your own pane
     complete        a task's criteria are satisfied but its completion was
@@ -104,6 +106,22 @@ def _progress(status, started=None, satisfied=None, owed=None):
         blocker.get('needs'), started, satisfied, owed))[:200]
 
 
+def final_review_owed(plan_dir):
+    """Why a v8 plan's Final Review is still owed ('' when it is recorded).
+
+    The same rule conformance applies to a completed plan
+    (verify/plan_contract.py security_findings): SECURITY_REVIEW.md exists
+    and reports no unresolved critical finding."""
+    verify = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                          os.pardir, 'verify')
+    if verify not in sys.path:
+        sys.path.insert(0, verify)
+    from pathlib import Path
+    import plan_contract  # noqa: E402  (the conformance rule, not a copy)
+    findings = plan_contract.security_findings(Path(plan_dir))
+    return findings[0] if findings else ''
+
+
 def next_action(plan_dir):
     here = os.path.dirname(os.path.abspath(__file__))
     if here not in sys.path:
@@ -131,6 +149,19 @@ def next_action(plan_dir):
         return doc
     if state == 'completed':
         doc['action'] = 'done'
+        if status.get('generation') == 'v8':
+            # every task closed is not the plan finished: the Final Review
+            # (security pass with the local review, final-state validation,
+            # reconciliation) leaves analysis_results/SECURITY_REVIEW.md.
+            # Until it does, `done` carries final_review: owed and `needs`
+            # (dwp-next-action/v1 adds no action value; loop.sh and the
+            # host loops read the field - guide/loops.md).
+            owed = final_review_owed(plan_dir)
+            doc['final_review'] = 'owed' if owed else 'recorded'
+            if owed:
+                doc['needs'] = ('Final Review owed: %s - run the execute '
+                                'Completion section, then this step again'
+                                % owed)[:300]
         return doc
     if status.get('approved') is False:
         # the start gate would refuse every task: the human approves first
@@ -330,6 +361,8 @@ def _text(doc):
         lines.append('  needs %s (%s): %s' % (doc['blocker']['class'],
                                               doc['blocker']['resolver'],
                                               doc['needs']))
+    elif doc['action'] == 'done' and doc.get('final_review') == 'owed':
+        lines.append('  final review: owed - %s' % doc['needs'])
     elif doc.get('error'):
         lines.append('  %s' % doc['error'])
     loop = doc.get('loop') or {}

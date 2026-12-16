@@ -289,7 +289,10 @@ PY
   _ledger gate --task "$T2" --criterion "$AC2" --json '"python3 -c pass"' >/dev/null
   [ "$(_na '(d["action"], d["task"], d["needs"].startswith("INV-x last evaluated at seq "), d["needs"].endswith("record each evaluation at or after the task start"))')" = "('complete', '$T2', True, True)" ]
   _ledger append --type observation --json '{"statement":"INV-x: pass","trust":"asserted"}' >/dev/null
-  [ "$(_na '(d["action"], d["needs"])')" = "('done', None)" ]
+  # every task closed: the v8 plan still owes its Final Review
+  [ "$(_na '(d["action"], d["final_review"], d["needs"].startswith("Final Review owed: "))')" = "('done', 'owed', True)" ]
+  printf '# Security review\n\nNo unresolved critical findings.\n' > "$PLAN/analysis_results/SECURITY_REVIEW.md"
+  [ "$(_na '(d["action"], d["final_review"], d["needs"])')" = "('done', 'recorded', None)" ]
 }
 
 @test "a v8 plan never reads done while its completion check is owed (invariants since the start)" {
