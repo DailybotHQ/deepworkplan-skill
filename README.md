@@ -26,11 +26,12 @@
 > The official DeepWorkPlan agent skill pack, maintained by [Dailybot](https://www.dailybot.com).
 
 DeepWorkPlan turns any repository into a **structured environment** — context,
-guardrails and a plan in the repository's working copy — where any coding agent executes with precision
-and finishes short- and long-horizon work. It is for developers and teams who
+guardrails and a plan in the repository's working copy — designed so any coding agent can execute
+and finish short- and long-horizon work. It is for developers and teams who
 hand real work to coding agents (Claude Code, Codex, Cursor, Gemini CLI,
 Copilot, OpenClaw and others) and need that work to survive context resets,
-agent changes and long runs.
+agent changes and long runs. What has actually been run on each agent is
+stated per agent in [the compatibility matrix](docs/COMPATIBILITY.md).
 
 > The repository is the harness.
 >
