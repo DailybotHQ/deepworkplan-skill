@@ -58,20 +58,29 @@ The RFC 2119 keywords (**MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, **MAY
 
 ## 2. Supported Agents
 
-This methodology **MUST** support the following AI coding agents. Any future
-agent that reads markdown and can execute tool calls **MAY** be added without a
+This methodology is **designed for** the following AI coding agents: its
+required path is plain file reads, edits and shell commands, which each of
+them can perform. Designed for is not proven on: the **Evidence** column
+states what has actually been run, using the levels of the repository's
+compatibility matrix (Documented, Install-tested, Fixture-tested,
+Behavior-tested), and no row claims more than its evidence. Any future agent
+that reads markdown and can execute tool calls **MAY** be added without a
 breaking change.
 
-| Agent | Native config convention | Command prefix |
-|-------|--------------------------|----------------|
-| **Claude Code** | `.claude/` (symlinked to `.agents/`), `CLAUDE.md` (symlinked to `AGENTS.md`) | `/` (native) |
-| **Cursor** | `.cursor/` (symlinked to `.agents/`), `.cursor/rules/*.mdc` | `#` or plain text |
-| **OpenAI Codex** | `.codex/` / `CODEX.md` referencing `AGENTS.md` | `#` or plain text |
-| **Google Gemini** | `.gemini/` referencing `AGENTS.md` | `#` or plain text |
-| **GitHub Copilot** | `.github/copilot-instructions.md` referencing `AGENTS.md` | `#` or plain text |
-| **Antigravity** | `.antigravity/` referencing `AGENTS.md` | `#` or plain text |
-| **OpenClaw** | Natively scans `<workspace>/.agents/skills/` (AgentSkills standard) | plain text |
-| **Hermes** | AgentSkills-standard skill loading; reads `AGENTS.md` | plain text |
+| Agent | Native config convention | Command prefix | Evidence |
+|-------|--------------------------|----------------|----------|
+| **Claude Code** | `.claude/` (symlinked to `.agents/`), `CLAUDE.md` (symlinked to `AGENTS.md`) | `/` (native) | Behavior-tested on the 2.3.0-era workflow; no recorded agent run of the v8 default |
+| **OpenAI Codex** | Reads `AGENTS.md` natively; loads Agent Skills from `.agents/skills/` | `$<skill>` or `/skills`, or plain text | Behavior-tested on the 2.3.0-era workflow; no recorded agent run of the v8 default |
+| **Cursor** | `.cursor/` (symlinked to `.agents/`); reads `AGENTS.md`; loads Agent Skills | `/<skill>` or plain text | Install-tested only |
+| **Google Gemini** | `.gemini/` referencing `AGENTS.md`; loads Agent Skills | plain text | Install-tested only |
+| **GitHub Copilot** | `.github/copilot-instructions.md` referencing `AGENTS.md` | `#` or plain text | Install-tested only |
+| **Antigravity** | `.antigravity/` referencing `AGENTS.md` | `#` or plain text | Install-tested only |
+| **OpenClaw** | Natively scans `<workspace>/.agents/skills/` (AgentSkills standard) | plain text | Documented |
+| **Hermes** | AgentSkills-standard skill loading; reads `AGENTS.md` | plain text | Documented |
+
+Host invocation syntax changes with each agent's releases; the agent's own
+documentation wins over this table, and the plain-text route (naming the
+flow in the request) works on every row.
 
 The first six are **interactive coding agents** (a human in the session). OpenClaw
 and Hermes are **autonomous agent platforms** — long-lived daemons with scheduled

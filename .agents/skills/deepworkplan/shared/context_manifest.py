@@ -604,6 +604,9 @@ def self_test():
         probe_cmd = ("python3 -c \"import sys; "
                      "sys.exit(0 if open('%s').read()=='ok' else 1)\""
                      % flag)
+        # the run must be the declared check (ledger D1 binding)
+        for intent in contract['tasks'][0]['gate_intent']:
+            intent['check'] = probe_cmd
         cid = contract_v6.compute_contract_id(contract)
         with open(os.path.join(plan, 'contract.json'), 'w',
                   encoding='utf-8') as fh:

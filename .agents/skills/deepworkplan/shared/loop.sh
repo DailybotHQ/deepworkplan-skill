@@ -27,7 +27,13 @@
 # Exit codes: 0 done . 2 usage . 3 blocked (needs someone; see the plan) .
 # 4 stalled (no plan progress for --max-idle runs - recorded as a C7
 # blocker on the plan's next task - or the step said so) .
-# 5 --max iterations reached . 6 unknown (use the resume flow).
+# 5 --max iterations reached . 6 unknown (use the resume flow) .
+# 7 every task closed but the Final Review is still owed after the
+# Final Review run (a v8 plan's final_review stays owed).
+#
+# A v8 plan whose tasks are all closed is complete only once its Final
+# Review is recorded: on `done` with final_review owed the driver runs the
+# agent once more with the Final Review prompt, then asks again.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -37,7 +43,7 @@ MAX_IDLE=""
 DRY_RUN=0
 
 usage() {
-    sed -n '2,30p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+    sed -n '2,36p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
     exit 2
 }
 
@@ -73,19 +79,21 @@ for arg in "$@"; do
     TEMPLATE+=("$arg")
 done
 
+FINAL_PROMPT="Every task of the Deep Work Plan ${PLAN} is closed but its Final Review is owed (next_action.py prints final review: owed). Run the execute flow's Completion section now: receipt, export, and the Final Review (security pass with the required local review written to analysis_results/SECURITY_REVIEW.md, final-state validation, skills and documentation reconciliation). If a critical finding cannot be fixed, record it unresolved and stop."
 PROMPT="Continue the Deep Work Plan ${PLAN} in this checkout: run the plan tool's next-action step (next_action.py --nudge) and do the action it prints, then run it again, until it prints loop: stop. On loop: stop (done), finish with the execute flow's Completion section (receipt, export, Final Review) if it has not run yet. If only the developer can unblock it, record the blocker in the plan state. Then stop."
 
-# One read of the next-action step: "<continue> <reason> <action> <task> <progress>"
+# One read of the next-action step: "<continue> <reason> <action> <task> <progress> <final_review>"
 probe() {
     python3 "$HERE/next_action.py" --plan "$PLAN" --json | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 loop = d.get("loop") or {}
-print("%s %s %s %s %s" % (
+print("%s %s %s %s %s %s" % (
     "yes" if loop.get("continue") else "no",
     loop.get("reason") or "-", d.get("action") or "-",
     d.get("task") or "-",
-    (d.get("progress") or str(d.get("journal_seq"))).replace(" ", "_")))'
+    (d.get("progress") or str(d.get("journal_seq"))).replace(" ", "_"),
+    d.get("final_review") or "-"))'
 }
 
 finish() {  # finish <reason>
@@ -100,14 +108,27 @@ finish() {  # finish <reason>
 i=0
 idle=0
 last_progress=""
+final_runs=0
 while :; do
-    read -r cont reason action task progress <<EOF_PROBE
+    read -r cont reason action task progress final <<EOF_PROBE
 $(probe)
 EOF_PROBE
     if [ -n "$last_progress" ]; then
         if [ "$progress" = "$last_progress" ]; then idle=$((idle + 1)); else idle=0; fi
     fi
-    [ "$cont" = "yes" ] || finish "$reason"
+    RUN_PROMPT="$PROMPT"
+    if [ "$cont" != "yes" ] && [ "$reason" = "done" ] && [ "$final" = "owed" ]; then
+        # every task closed, the Final Review not recorded: run it once,
+        # never report the plan complete without it
+        if [ "$final_runs" -ge 1 ]; then
+            echo "loop.sh: every task is closed but the Final Review is still owed - see next_action.py" >&2
+            exit 7
+        fi
+        final_runs=$((final_runs + 1))
+        RUN_PROMPT="$FINAL_PROMPT"
+    else
+        [ "$cont" = "yes" ] || finish "$reason"
+    fi
     if [ "$idle" -ge "$MAX_IDLE" ]; then
         # the plan records the stall, so a daemon or a fleet view stops too
         # (spec/LOOP_ENGINEERING.md 3.4); a refused write is reported, never fatal
@@ -133,7 +154,7 @@ EOF_PROBE
     i=$((i + 1))
     echo "loop.sh: iteration $i: $action $task" >&2
     if [ "$DRY_RUN" -eq 1 ]; then
-        printf '%s\n' "$PROMPT"
+        printf '%s\n' "$RUN_PROMPT"
         exit 0
     fi
     last_progress="$progress"
@@ -146,10 +167,10 @@ EOF_PROBE
     if [ "$PLACED" -eq 1 ]; then
         set -- # rebuilt from the template each run
         for arg in "${TEMPLATE[@]}"; do
-            if [ "$arg" = "{prompt}" ]; then set -- "$@" "$PROMPT"; else set -- "$@" "$arg"; fi
+            if [ "$arg" = "{prompt}" ]; then set -- "$@" "$RUN_PROMPT"; else set -- "$@" "$arg"; fi
         done
         "$@" || echo "loop.sh: the agent exited $? - continuing" >&2
     else
-        "$@" "$PROMPT" || echo "loop.sh: the agent exited $? - continuing" >&2
+        "$@" "$RUN_PROMPT" || echo "loop.sh: the agent exited $? - continuing" >&2
     fi
 done

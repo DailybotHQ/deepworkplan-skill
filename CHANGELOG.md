@@ -11,6 +11,32 @@ the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 > hand-written part is an optional `## [Unreleased]` block above the newest
 > version: the next stable release folds its body into its own section.
 
+## [Unreleased]
+
+### Behavior changes (the code now enforces what the spec already stated)
+
+- `ledger.py gate` records observed evidence only for the check the task's
+  `gate_intent` declares for the criterion (whitespace-normalized). Any other
+  command is refused and nothing is recorded, even one in an allowed command
+  class (`python3 -c pass` used to close a criterion declared as another
+  check). Conformance fails, and the compliance audit lists
+  `gate_runs_not_declared_check`, for a journal that already holds such a run.
+  Changing a check is a contract amendment.
+- For a v8 plan, the next-action step's `done` carries `final_review`
+  (`owed` or `recorded`, additive within `dwp-next-action/v1`). While the
+  Final Review has not written `analysis_results/SECURITY_REVIEW.md` with no
+  unresolved critical finding, `needs` says so. `loop.sh` then runs the agent
+  once with a Final Review prompt and exits 7 instead of reporting the plan
+  complete if it is still owed.
+- `materialize` of a v8 contract refuses without
+  `analysis_results/HUMAN_NOTE.md` (the verbatim request every plan keeps).
+  `create/v6.md` now defines the guided review before materialization and
+  the trust-mode pre-authorization.
+- The portability claims state evidence per agent: `AGENT_PROTOCOL.md` §2 says
+  "designed for" with an evidence column, `docs/COMPATIBILITY.md` adds the
+  Fixture-tested level, and the Codex and Cursor rows match their current
+  skill support.
+
 ## [8.1.5] — 2026-12-07
 
 ### Changes

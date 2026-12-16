@@ -739,6 +739,15 @@ ledger's guarded closure would also pass (`ledger.completion_findings`:
 invariants verified since its start, no delegation still open); until then
 the step answers `complete` with `needs` naming what is owed.
 
+For a v8 plan, `done` also carries `final_review`: `recorded` once the
+Final Review has left `analysis_results/SECURITY_REVIEW.md` with no
+unresolved critical finding (the rule conformance applies to a completed
+plan), `owed` before that, with `needs` naming what is missing. `done` with
+`final_review: owed` is not a finished plan: the execute Completion section
+runs next, and no loop or report calls the plan complete until the field
+reads `recorded`. The field is additive within v1; the action set is
+unchanged.
+
 Every report carries the host-loop verdict `loop`: `{"continue": true,
 "reason": null}` while an agent can act, and `{"continue": false, "reason":
 <action>}` exactly when the action is `done`, `blocked`, `stalled` or
