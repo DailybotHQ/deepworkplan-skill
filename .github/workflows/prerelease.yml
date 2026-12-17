@@ -193,8 +193,8 @@ jobs:
           printf '%s\n' '{"name":"dwp-smoke","private":true}' > "$SMOKE_DIR/package.json"
           (
             cd "$SMOKE_DIR"
-            npx --yes skills add "https://github.com/DailybotHQ/deepworkplan-skill/tree/${TAG}" \
-              --skill deepworkplan --force -y
+            npx --yes skills@1.11.0 add "https://github.com/DailybotHQ/deepworkplan-skill/tree/${TAG}" \
+              --skill deepworkplan -y
           )
           INSTALLED=$(sed -nE 's/^version:[[:space:]]*"([^"]+)".*/\1/p' \
             "$SMOKE_DIR/.agents/skills/deepworkplan/SKILL.md" | head -n1)
