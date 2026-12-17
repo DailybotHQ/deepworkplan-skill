@@ -11,6 +11,55 @@ the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 > hand-written part is an optional `## [Unreleased]` block above the newest
 > version: the next stable release folds its body into its own section.
 
+## [8.1.6] — 2026-12-17
+
+### Changes
+
+- Merge pull request #120 from DailybotHQ/fix/p0-verification-gaps
+- ci(release): pin the skills CLI to 1.11.0 and drop --force
+- test(ci): create unsigned lightweight tags whatever the global git config says
+- fix(shared): judge only observed gate runs and compare checks as shell words
+- chore(skill): refresh the dogfood mirror and note the behavior changes
+- test(ci): hash with sha256sum where the hermetic PATH has no shasum
+- docs(skill): state portability claims with their evidence level
+- fix(create): define the review before materialize and require the verbatim request
+- fix(shared): never report a v8 plan finished while its Final Review is owed
+- fix(shared): bind gate evidence to the contract's declared check
+
+### Behavior changes
+
+- `ledger.py gate` records observed evidence only for the check the task's
+  `gate_intent` declares for the criterion (compared as shell words, so only
+  whitespace between words may differ). Any other command is refused and
+  nothing is recorded, even one in an allowed command class (`python3 -c
+  pass` used to close a criterion declared as another check). The rule is now
+  normative in `spec/PLAN_STATE.md` (the closed mint rule) and
+  `spec/V6_CONTRACT.md`. Conformance fails, and the compliance audit lists
+  `gate_runs_not_declared_check`, for a journal that already holds such an
+  observed run; sign-offs and imported records are not judged by it.
+  Completion does not re-judge runs recorded before this change: they are
+  reported, never repaired. Changing a check is a contract amendment.
+- A task migrated from v5 whose synthesized check is not a runnable command
+  (no recorded gate, or a gate over 200 characters) needs an amendment that
+  declares the runnable check before its next gate run.
+- For a v8 plan, the next-action step's `done` carries `final_review`
+  (`owed` or `recorded`, additive within `dwp-next-action/v1`). While the
+  Final Review has not written `analysis_results/SECURITY_REVIEW.md` with no
+  unresolved critical finding, `needs` says so. `loop.sh` then runs the agent
+  once with a Final Review prompt and exits 7 instead of reporting the plan
+  complete if it is still owed. A consumer that validates this output
+  against a vendored copy of the earlier v1 schema (closed root object)
+  must refresh that copy.
+- `materialize` of a v8 contract refuses without
+  `analysis_results/HUMAN_NOTE.md` (the verbatim request every plan keeps).
+  `create/v6.md` now defines the guided review before materialization and
+  the trust-mode pre-authorization.
+- The portability claims state evidence per agent: `AGENT_PROTOCOL.md` §2 says
+  "designed for" with an evidence column, `docs/COMPATIBILITY.md` adds the
+  Fixture-tested level, and the Codex and Cursor rows match their current
+  skill support.
+
+
 ## [8.1.5] — 2026-12-07
 
 ### Changes

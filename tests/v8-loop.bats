@@ -50,6 +50,8 @@ if sys.argv[4]:
     doc['autonomy'] = json.loads(sys.argv[4])
 json.dump(doc, open(sys.argv[2], 'w'), indent=2)
 PY
+  # the verbatim request a v8 materialize requires (create/v6.md)
+  mkdir -p "$PLAN/analysis_results" && printf 'bats fixture request\n' > "$PLAN/analysis_results/HUMAN_NOTE.md"
   run python3 "$LEDGER" --plan "$PLAN" materialize --contract "$PLAN/draft.json" --authority bats --mechanism plan_authorship
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   rm -f "$PLAN/draft.json"

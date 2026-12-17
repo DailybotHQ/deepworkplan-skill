@@ -86,16 +86,16 @@ doc = {
   'tasks': [
     {'id': 'T-prepare', 'title': 'Prepare', 'prerequisites': [],
      'touched_surface': ['src/prepare.py'],
-     'gate_intent': [{'criterion': 'AC-prepare', 'check': 'gate'}]},
+     'gate_intent': [{'criterion': 'AC-prepare', 'check': 'true'}]},
     {'id': 'T-build', 'title': 'Build', 'prerequisites': ['T-prepare'],
      'touched_surface': ['src/build.py'],
-     'gate_intent': [{'criterion': 'AC-build', 'check': 'gate'}]},
+     'gate_intent': [{'criterion': 'AC-build', 'check': 'true'}]},
     {'id': 'T-docs', 'title': 'Docs', 'prerequisites': [],
      'touched_surface': ['docs/guide.md'],
-     'gate_intent': [{'criterion': 'AC-docs', 'check': 'gate'}]},
+     'gate_intent': [{'criterion': 'AC-docs', 'check': 'true'}]},
     {'id': 'T-docs2', 'title': 'Same surface', 'prerequisites': [],
      'touched_surface': ['docs/guide.md'],
-     'gate_intent': [{'criterion': 'AC-docs2', 'check': 'gate'}]},
+     'gate_intent': [{'criterion': 'AC-docs2', 'check': 'true'}]},
   ],
 }
 cid = contract_v6.compute_contract_id(doc)

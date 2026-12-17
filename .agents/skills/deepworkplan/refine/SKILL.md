@@ -1,7 +1,7 @@
 ---
 name: deepworkplan-refine
 description: Refine a Deep Work Plan — safely edit scope, add, split or reorder tasks, promote a Lite plan to Full task files, recover a partial promotion, or explicitly migrate a legacy plan, always preserving completed evidence.
-version: "8.1.5"
+version: "8.1.6"
 documentation_url: https://deepworkplan.com
 user-invocable: true
 allowed-tools: Bash, Read, Grep, Glob, Edit, Write
@@ -109,7 +109,11 @@ and — when present — `manifest.json` and `state.json`. Establish:
   for the explicit reverse (restores the v5 bytes from the verified
   backup; refuses when post-migration v6 work exists unless `--force`).
   Imported gate evidence is labeled `imported` with the v5 source digest —
-  never `observed`. The normative flow is
+  never `observed`. A migrated task whose synthesized check is not a
+  runnable command (a v5 task with no recorded gate, or a gate over 200
+  characters) cannot record new observed evidence until an amendment
+  (`ledger.py amend`) declares the runnable check: say so in the preview
+  report. The normative flow is
   [`../spec/V6_LIFECYCLE.md`](../spec/V6_LIFECYCLE.md) §8. The reverse
   direction (v6 → v5) does not exist.
 - **The plan's standard** (`../spec/PLAN_STATE.md` §6.1): a declared

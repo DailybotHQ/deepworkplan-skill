@@ -40,16 +40,20 @@ teardown() {
 }
 
 # Build a two-task contract draft for THIS plan folder: python3-class gates
-# only, both criteria observed, prerequisites forming a chain.
+# only, both criteria observed, prerequisites forming a chain. Every
+# declared check is GATE_CHECK (default `python3 --version`).
 _draft() { # _draft [plan_name]
   PLAN_NAME="${1:-PLAN_lifecycle_bats}" PLAN_DIR="$PLAN" \
-    python3 - "$FIXTURE" <<'PY'
+    GATE_CHECK="${GATE_CHECK:-python3 --version}" python3 - "$FIXTURE" <<'PY'
 import json, os, sys
 sys.dont_write_bytecode = True
 doc = json.load(open(sys.argv[1]))
 doc['plan'] = os.environ['PLAN_NAME']
 for task in doc['tasks']:
     task['touched_surface'] = ['src/product.py']
+    # the gate runs exactly its declared check (D1 binding)
+    for intent in task['gate_intent']:
+        intent['check'] = os.environ['GATE_CHECK']
 doc['scope']['allowed_command_classes'] = ['python3']
 doc['scope']['allowed_paths'] = ['src/']
 doc.pop('contract_id', None)
@@ -260,7 +264,7 @@ PY
 }
 
 @test "a missing gate binary is a recorded failure, never a pass" {
-  _draft
+  GATE_CHECK='python3 /definitely/missing/probe_gate.py' _draft
   _materialize >/dev/null
   python3 "$LEDGER" --plan "$PLAN" start --task T-publish-schemas >/dev/null
   # a command in-class that cannot succeed: recorded as a FAILED gate run,

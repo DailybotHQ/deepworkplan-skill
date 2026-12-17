@@ -5,12 +5,13 @@ agent — and, just as importantly, what is not.
 
 ## Evidence levels
 
-Every cell below carries one of three levels. They are not interchangeable.
+Every cell below carries one of four levels. They are not interchangeable.
 
 | Level | Means |
 | --- | --- |
 | **Documented** | A route or agent is described in our docs. No test asserts it. |
 | **Install-tested** | An automated fixture or a recorded run proves the files land correctly. Proves installation only. |
+| **Fixture-tested** | A scripted test drives the shipped helpers through a workflow (no agent involved) and asserts the records. Proves the machinery, not that an agent follows it. |
 | **Behavior-tested** | An agent actually ran the create → execute → interrupt → resume workflow using the installed pack, and the result was inspected. |
 
 A smoke install is never evidence of behavior. We do not publish a blanket
@@ -106,9 +107,14 @@ those.
 
 | Agent | Level | Evidence |
 | --- | --- | --- |
-| Claude Code (Anthropic) | **Behavior-tested** | Behavioral evaluation scenarios; authored and resumed plans in the bidirectional handoff (both directions passed) |
-| OpenAI Codex (`codex-cli` 0.153.4, reported model GPT-6) | **Behavior-tested** | Authored and resumed plans in the bidirectional handoff (both directions passed); also the truncated instrumented arms, which produce no efficiency claim |
+| Claude Code (Anthropic) | **Behavior-tested** (2.3.0-era workflow) | Behavioral evaluation scenarios; authored and resumed plans in the bidirectional handoff (both directions passed, one run per direction on a small fixture) |
+| OpenAI Codex (`codex-cli` 0.153.4, reported model GPT-6) | **Behavior-tested** (2.3.0-era workflow) | Authored and resumed plans in the bidirectional handoff (both directions passed, one run per direction); also the truncated instrumented arms, which produce no efficiency claim |
 | Cursor, Windsurf, Copilot, Cline, Gemini, OpenCode, Antigravity | **Install-tested only** | Directory routes asserted; no workflow run recorded |
+
+The behavior evidence above predates the contract generations (v6–v8). No
+agent run of the current default — a v8 plan created, executed, interrupted
+and resumed — is recorded yet; the v8 workflow is **Fixture-tested** (the
+bats suites named below). That gap is stated, not assumed away.
 
 ### Portable sequential path
 
@@ -176,7 +182,7 @@ closed negotiation set of `shared/resources.py`
 all-False floor is the documented minimal host and every ability it lacks
 degrades the matching limits to advisory with the reason named — never to
 a silent or invented enforcement. `spec/V6_RESOURCES.md` is the normative
-contract; `bats tests/v6-budget.bats` is the behavior-tested evidence.
+contract; `bats tests/v6-budget.bats` is the fixture-tested evidence.
 
 The v6 **plan generation** is a parallel lifecycle, not a host stratum: a
 plan folder is v6 by its artifacts (`manifest.json` contract pointer,
@@ -188,8 +194,8 @@ one-directional bridge: `shared/migrate_v6.py` (preview → guarded migrate
 its gate evidence as `imported` records with v5 provenance and blocking
 any criterion whose v5 evidence cannot carry until the gates re-run under
 v6; the v5 checker refuses a migrated folder naming the contract, so a v6
-plan can never slide back under the v5 runner. With the current 6.x pack,
-new plans use v6 by default;
-`bats tests/v6-lifecycle.bats` is the behavior-tested evidence for the
+plan can never slide back under the v5 runner. With the current 8.x pack,
+new plans use v8 by default (an explicit request still creates v6 or v7);
+`bats tests/v6-lifecycle.bats` is the fixture-tested evidence for the
 wiring, including the read-only status/verify surfaces and the guarded
 materialization sequence.

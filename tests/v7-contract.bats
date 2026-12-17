@@ -53,6 +53,10 @@ doc['scope']['allowed_command_classes'] = ['python3']
 doc['scope']['allowed_paths'] = ['src/']
 for t in doc['tasks']:
     t['touched_surface'] = ['src/product.py']
+    # the gate runner records evidence only for the declared check: every
+    # gate this suite runs is the check it declares
+    for g in t['gate_intent']:
+        g['check'] = 'python3 --version'
 if sys.argv[4]:
     exec(sys.argv[4])
 json.dump(doc, open(sys.argv[2], 'w'), indent=2)
@@ -351,7 +355,7 @@ PY
   [[ "$output" == *"OK: v7 contract valid"* ]] || { echo "$output"; return 1; }
   cd "$REPO"
   python3 "$LEDGER" --plan "$PLAN" start --task T-publish-schemas >/dev/null
-  python3 "$LEDGER" --plan "$PLAN" gate --task T-publish-schemas --criterion AC-valid-contract-shape --json '"python3 -V"' >/dev/null
+  python3 "$LEDGER" --plan "$PLAN" gate --task T-publish-schemas --criterion AC-valid-contract-shape --json '"python3 --version"' >/dev/null
   python3 "$LEDGER" --plan "$PLAN" project >/dev/null
   grep -qF '"identity":"dwp-ledger/7.0"' "$PLAN/journal.ndjson" || return 1
   ! grep -qF 'dwp-ledger/6.0' "$PLAN/journal.ndjson" || return 1
@@ -362,7 +366,7 @@ PY
   run python3 "$CV6" validate-contract "$PLAN/contract.json"
   [[ "$output" == *"OK: v6 contract valid"* ]] || return 1
   python3 "$LEDGER" --plan "$PLAN" start --task T-publish-schemas >/dev/null
-  python3 "$LEDGER" --plan "$PLAN" gate --task T-publish-schemas --criterion AC-valid-contract-shape --json '"python3 -V"' >/dev/null
+  python3 "$LEDGER" --plan "$PLAN" gate --task T-publish-schemas --criterion AC-valid-contract-shape --json '"python3 --version"' >/dev/null
   grep -qF '"identity":"dwp-ledger/6.0"' "$PLAN/journal.ndjson"
 }
 

@@ -47,6 +47,10 @@ doc['scope']['allowed_command_classes'] = ['python3']
 doc['scope']['allowed_paths'] = ['src/']
 for t in doc['tasks']:
     t['touched_surface'] = ['src/product.py']
+    # the gate runner records evidence only for the declared check: every
+    # gate this suite runs is the check it declares
+    for g in t['gate_intent']:
+        g['check'] = 'python3 --version'
 json.dump(doc, open(sys.argv[2], 'w'), indent=2)
 PY
   (

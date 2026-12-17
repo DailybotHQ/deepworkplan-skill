@@ -156,6 +156,8 @@ json.dump(d, open(sys.argv[2], 'w'), indent=2)
 PY
   P8="$REPO/.dwp/plans/PLAN_v8_audit"
   mkdir -p "$P8/analysis_results"; printf '# Goal\n\nv8 audit.\n' > "$P8/README.md"
+  # the verbatim request a v8 materialize requires (create/v6.md)
+  mkdir -p "$P8/analysis_results" && printf 'bats fixture request\n' > "$P8/analysis_results/HUMAN_NOTE.md"
   run python3 "$LEDGER" --plan "$P8" materialize --contract "$WORK/v8.json" --authority bats --mechanism plan_authorship
   [ "$status" -eq 0 ]
   grep -q 'plan-manifest/v7.json' "$P8/manifest.json"

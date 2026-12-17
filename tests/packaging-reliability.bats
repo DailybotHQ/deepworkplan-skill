@@ -274,7 +274,10 @@ MD
     rm -rf "$probe"
     [ "$(printf '%s\n' "$output" | grep -c 'bad.md')" -eq 4 ] || { echo "$output"; return 1; }
     grep -qF 'skills add https://github.com/DailybotHQ/deepworkplan-skill/tree/' "$REPO_ROOT/skills/deepworkplan/upgrade/SKILL.md"
-    grep -qF 'skills add "https://github.com/DailybotHQ/deepworkplan-skill/tree/${NEW_TAG}"' "$REPO_ROOT/.github/workflows/auto-release.yml"
+    grep -qF 'skills@1.11.0 add "https://github.com/DailybotHQ/deepworkplan-skill/tree/${NEW_TAG}"' "$REPO_ROOT/.github/workflows/auto-release.yml"
+    # the release workflows pin the skills CLI and pass no --force: skills
+    # 1.11.0 (2026-12-14) rejects --force and overwrites an install without it
+    ! grep -vE '^ *#' "$REPO_ROOT"/.github/workflows/*.yml | grep -nE 'npx --yes skills add|--force'
 }
 
 @test "the pin smoke's SHA256SUMS verifier refuses a wrong digest, escaping paths and tampered files" {

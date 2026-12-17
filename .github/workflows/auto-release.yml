@@ -328,11 +328,14 @@ jobs:
           #     the "Ok to proceed?" download prompt.
           #   * `skills add ... -y` — auto-selects the default install targets
           #     without the interactive agent-picker.
+          # The CLI is pinned (`skills@1.11.0`) and gets no `--force`: 1.11.0
+          # rejects that flag (SKILLS_UNKNOWN_OPTION) and overwrites an
+          # existing install without it; a floating `skills` broke releases.
           echo "::group::smoke: npx skills add https://github.com/DailybotHQ/deepworkplan-skill/tree/${NEW_TAG} (temp dir)"
           (
             cd "$SMOKE_DIR"
-            npx --yes skills add "https://github.com/DailybotHQ/deepworkplan-skill/tree/${NEW_TAG}" \
-              --skill deepworkplan --force -y
+            npx --yes skills@1.11.0 add "https://github.com/DailybotHQ/deepworkplan-skill/tree/${NEW_TAG}" \
+              --skill deepworkplan -y
           )
           echo "::endgroup::"
 
@@ -382,8 +385,8 @@ jobs:
           fi
           echo "::notice::dailybot: the pack pins ${DB_TAG}"
 
-          echo "::group::npx skills add https://github.com/DailybotHQ/agent-skill/tree/${DB_TAG} --skill dailybot --force -y"
-          npx --yes skills add "https://github.com/DailybotHQ/agent-skill/tree/${DB_TAG}" --skill dailybot --force -y
+          echo "::group::npx skills@1.11.0 add https://github.com/DailybotHQ/agent-skill/tree/${DB_TAG} --skill dailybot -y"
+          npx --yes skills@1.11.0 add "https://github.com/DailybotHQ/agent-skill/tree/${DB_TAG}" --skill dailybot -y
           echo "::endgroup::"
 
           VENDORED=$(sed -nE 's/^version:[[:space:]]*"([^"]+)".*/\1/p' .agents/skills/dailybot/SKILL.md | head -n1)
@@ -436,8 +439,8 @@ jobs:
           fi
           echo "::notice::ai-diff-reviewer: the pack pins ${AIDR_TAG}"
 
-          echo "::group::npx skills add https://github.com/DailybotHQ/ai-diff-reviewer/tree/${AIDR_TAG} --skill ai-diff-reviewer --force -y"
-          npx --yes skills add "https://github.com/DailybotHQ/ai-diff-reviewer/tree/${AIDR_TAG}" --skill ai-diff-reviewer --force -y
+          echo "::group::npx skills@1.11.0 add https://github.com/DailybotHQ/ai-diff-reviewer/tree/${AIDR_TAG} --skill ai-diff-reviewer -y"
+          npx --yes skills@1.11.0 add "https://github.com/DailybotHQ/ai-diff-reviewer/tree/${AIDR_TAG}" --skill ai-diff-reviewer -y
           echo "::endgroup::"
 
           VENDORED=$(sed -nE 's/^version:[[:space:]]*"([^"]+)".*/\1/p' .agents/skills/ai-diff-reviewer/SKILL.md | head -n1)

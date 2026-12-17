@@ -678,7 +678,7 @@ def _selftest_plan(tmp):
             {'id': 'T-implement', 'title': 'Implement',
              'prerequisites': [], 'touched_surface': ['src/runner.py'],
              'gate_intent': [{'criterion': 'AC-implement',
-                              'check': 'compile'}]},
+                              'check': 'true'}]},
             {'id': 'T-verify', 'title': 'Verify',
              'prerequisites': ['T-implement'],
              'touched_surface': ['test/runner.bats'],

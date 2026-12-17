@@ -63,6 +63,8 @@ if sys.argv[4] == 'signoff':
             c['accepted_evidence'] = ['asserted']
 json.dump(doc, open(sys.argv[2], 'w'), indent=2)
 PY
+  # the verbatim request a v8 materialize requires (create/v6.md)
+  mkdir -p "$PLAN/analysis_results" && printf 'bats fixture request\n' > "$PLAN/analysis_results/HUMAN_NOTE.md"
   run python3 "$LEDGER" --plan "$PLAN" materialize --contract "$PLAN/draft.json" --authority bats --mechanism plan_authorship
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   rm -f "$PLAN/draft.json"
@@ -97,6 +99,9 @@ case "\$action" in
     for c in \$(python3 "$NEXT" --plan "$PLAN" --json | python3 -c 'import json,sys; print(" ".join(c["id"] for c in json.load(sys.stdin)["criteria"]))'); do
       python3 "$LEDGER" --plan "$PLAN" gate --task "\$task" --criterion "\$c" --json '"python3 -c pass"' >/dev/null
     done ;;
+  done)
+    # the Final Review leaves its record (unless the mode skips it)
+    [ "$2" = noreview ] || printf '# Security review\n\nNo unresolved critical findings.\n' > "$PLAN/analysis_results/SECURITY_REVIEW.md" ;;
 esac
 SH
   chmod +x "$1"
@@ -152,11 +157,32 @@ PY
   run bash "$LOOP" --plan "$PLAN" -- "$WORK/agent" --print
   [ "$status" -eq 0 ] || { echo "$output"; false; }
   [ "$(_na 'd["action"]')" = "done" ]
-  # one run per action: start T1, gate T1, start T2, gate T2
-  [ "$(wc -l < "$WORK/prompts.log" | tr -d ' ')" -eq 4 ]
+  [ "$(_na 'd["final_review"]')" = "recorded" ]
+  # one run per action: start T1, gate T1, start T2, gate T2, then the
+  # owed Final Review (every task closed is not the plan finished)
+  [ "$(wc -l < "$WORK/prompts.log" | tr -d ' ')" -eq 5 ]
+  grep -q "its Final Review is owed" "$WORK/prompts.log"
   # the prompt is appended last, after the agent's own arguments, unchanged
   grep -q "^--print Continue the Deep Work Plan $PLAN in this checkout: run the plan tool's next-action step" "$WORK/prompts.log"
   [[ "$output" == *"plan complete"* ]] || false
+}
+
+@test "loop.sh never reports a v8 plan complete while its Final Review is owed (7)" {
+  _plan PLAN_004_owed
+  _agent "$WORK/agent" noreview
+  run bash "$LOOP" --plan "$PLAN" -- "$WORK/agent"
+  [ "$status" -eq 7 ] || { echo "$output"; false; }
+  [[ "$output" == *"Final Review is still owed"* ]] || false
+  [[ "$output" != *"plan complete"* ]] || false
+  # exactly one Final Review run, then the driver stops and says why
+  [ "$(grep -c "its Final Review is owed" "$WORK/prompts.log")" -eq 1 ]
+  [ "$(_na 'd["final_review"]')" = "owed" ]
+  python3 "$NEXT" --plan "$PLAN" | grep -q "final review: owed"
+  # a review that still reports an unresolved critical finding is owed too
+  printf '# Security review\n\nUnresolved critical finding: token logged.\n' > "$PLAN/analysis_results/SECURITY_REVIEW.md"
+  [ "$(_na 'd["final_review"]')" = "owed" ]
+  printf '# Security review\n\nNo unresolved critical findings.\n' > "$PLAN/analysis_results/SECURITY_REVIEW.md"
+  [ "$(_na '(d["action"], d["final_review"], d["needs"])')" = "('done', 'recorded', None)" ]
 }
 
 @test "loop.sh stops on a blocker (3) without starting the agent" {
