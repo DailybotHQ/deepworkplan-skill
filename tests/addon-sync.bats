@@ -47,7 +47,10 @@ action() {  # action <key>  (from plan_json)
 field() {  # field <key> <field>
   plan_json | "$PY" -c 'import json,sys; d=json.load(sys.stdin); print([r.get(sys.argv[2]) for r in d["rows"] if r["key"]==sys.argv[1]][0])' "$1" "$2"
 }
-tree_digest() { (cd "$REPO" && find . -type f -print0 | sort -z | xargs -0 shasum -a 256 | shasum -a 256); }
+# sha256 of stdin: shasum where the hermetic PATH has it (macOS,
+# Debian), sha256sum otherwise (distributions that ship shasum outside /usr/bin)
+sha256() { if command -v shasum >/dev/null 2>&1; then shasum -a 256; else sha256sum; fi; }
+tree_digest() { (cd "$REPO" && find . -type f -print0 | sort -z | while IFS= read -r -d '' f; do printf '%s ' "$f"; sha256 < "$f"; done | sha256); }
 
 @test "self-test passes" {
   run "$PY" "$SYNC" self-test
@@ -170,12 +173,12 @@ for r in json.load(sys.stdin)["rows"]:
   printf '%s' "$output" | "$PY" -c 'import json,sys; d=json.load(sys.stdin); assert d["pack_action"]=="current", d'
   run "$PY" "$SYNC" plan --repo "$REPO"
   # Second pass: the same records change no byte, the plan is identical.
-  cfg_before="$(shasum -a 256 < "$REPO/.dwp/config.json")"
+  cfg_before="$(sha256 < "$REPO/.dwp/config.json")"
   first="$output"
   while IFS= read -r line; do
     eval "${line/<pack>/$SK}"
   done < "$WORK/records"
-  [ "$(shasum -a 256 < "$REPO/.dwp/config.json")" = "$cfg_before" ]
+  [ "$(sha256 < "$REPO/.dwp/config.json")" = "$cfg_before" ]
   run "$PY" "$SYNC" plan --repo "$REPO"
   [ "$output" = "$first" ]
 }

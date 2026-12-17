@@ -10,6 +10,7 @@ anything.
 
 Per plan it reports:
   * criteria closed on a declared evidence class, and criteria closed outside it;
+  * gate runs whose command is not the check their task declares (D1);
   * each unclosed criterion's owning tasks (every task whose gate_intent
     names it; an empty list when none does);
   * whether a Final Review task completed;
@@ -144,6 +145,9 @@ def audit_plan(plan_dir):
                         e.get('seq', 0) >= invalid_before.get(cid, 0) and \
                         e.get('trust') not in accepted_by.get(cid, set()):
                     outside.add(cid)
+    # D1: runs whose command is not the declared check (minted before the
+    # runner enforced the binding, or by hand)
+    undeclared = ledger.undeclared_gate_runs(records.contract_chain(), events)
     closed_ok = [c.get('id') for c in criteria if c.get('id') in satisfied]
     closed_outside = [c.get('id') for c in criteria
                       if c.get('id') in outside and
@@ -190,6 +194,9 @@ def audit_plan(plan_dir):
         # Who owes each unclosed criterion: every task whose gate_intent
         # names it, or an empty list when none does (nothing can close it).
         'criteria_unclosed_owners': {c: owners.get(c, []) for c in unclosed},
+        'gate_runs_not_declared_check': [
+            {'seq': seq, 'task': task, 'criterion': crit}
+            for seq, task, crit, _cmd in undeclared],
         'final_review': final_review,
         'controls_declared': controlled,
         'control_verdicts': {c: verdicts.get(c, 'no pair recorded')
@@ -204,20 +211,23 @@ def audit_plan(plan_dir):
 
 def _markdown(records):
     lines = ['| Plan | Gen | Tasks | Criteria on class | Outside class | '
-             'Final Review | Controls (verdicts) | Dirty voids | '
-             'No control decision | §5.1.4 obs. | Verbatim request |',
-             '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+             'Undeclared gate runs | Final Review | Controls (verdicts) | '
+             'Dirty voids | No control decision | §5.1.4 obs. | '
+             'Verbatim request |',
+             '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- '
+             '| --- |']
     for r in records:
         if r.get('skipped'):
-            lines.append('| %s | — | skipped: %s |  |  |  |  |  |  |  |  |'
+            lines.append('| %s | — | skipped: %s |  |  |  |  |  |  |  |  |  |'
                          % (r['plan'], r['skipped']))
             continue
         controls = ', '.join('%s=%s' % kv for kv in
                              r['control_verdicts'].items()) or 'none'
-        lines.append('| %s | %s | %d/%d | %d | %d | %s | %s | %d | %d | %d | %s |' % (
+        lines.append('| %s | %s | %d/%d | %d | %d | %d | %s | %s | %d | %d | %d | %s |' % (
             r['plan'], r['generation'], r['tasks_completed'], r['tasks_total'],
             len(r['criteria_closed_on_declared_class']),
             len(r['criteria_closed_outside_declared_class']),
+            len(r['gate_runs_not_declared_check']),
             r['final_review'], controls, r['dirty_start_control_voids'],
             len(r['criteria_without_control_decision']),
             r['section_5_1_4_observations'],

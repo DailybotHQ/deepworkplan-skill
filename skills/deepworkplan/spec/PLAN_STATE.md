@@ -501,7 +501,16 @@ read-time checks report what the records can show.
 execution, never by declaration. `gate_run` records exist only through
 `ledger.py gate` — the helper itself executes the command with declared
 cwd, timeout and captured logs, bound at execution time to one criterion
-the task's `gate_intent` declares and to a started task; a mediated
+the task's `gate_intent` declares and to a started task. The executed
+command MUST be that intent's `check` (compared as shell words, so
+whitespace between words is insignificant and quoting is not); any other
+command is refused and records nothing, because a run of a command the
+agent chose is not evidence for the check the contract declared, and
+changing the check is a contract amendment. Read-time conformance
+reports any `observed` `gate_run` whose command is not the check its
+cited contract revision declares (a journal written before the runner
+enforced this, or by hand), by seq; asserted sign-offs and imported
+records are not judged by this rule. A mediated
 `append` of a `gate_run` is refused outright. Outside the gate executor
 exactly two `observed` paths exist: `resource_sample` metering written by
 a `host_adapter` actor citing an evidence artifact that resolves, and the
@@ -738,6 +747,15 @@ equality only. For a v8 plan a task counts as closed — in this report and in
 ledger's guarded closure would also pass (`ledger.completion_findings`:
 invariants verified since its start, no delegation still open); until then
 the step answers `complete` with `needs` naming what is owed.
+
+For a v8 plan, `done` also carries `final_review`: `recorded` once the
+Final Review has left `analysis_results/SECURITY_REVIEW.md` with no
+unresolved critical finding (the rule conformance applies to a completed
+plan), `owed` before that, with `needs` naming what is missing. `done` with
+`final_review: owed` is not a finished plan: the execute Completion section
+runs next, and no loop or report calls the plan complete until the field
+reads `recorded`. The field is additive within v1; the action set is
+unchanged.
 
 Every report carries the host-loop verdict `loop`: `{"continue": true,
 "reason": null}` while an agent can act, and `{"continue": false, "reason":

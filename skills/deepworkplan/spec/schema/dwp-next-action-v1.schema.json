@@ -15,7 +15,7 @@
     "journal_seq": { "type": ["integer", "null"], "minimum": 0 },
     "action": {
       "enum": ["done", "blocked", "accept_handoff", "complete", "gate", "start", "stalled", "unknown"],
-      "description": "done: nothing left. blocked: needs says what unblocks it. accept_handoff: accept the packet with your own pane. complete: the criteria are satisfied, record the invariant observations and run the ledger's complete. gate: run each unsatisfied criterion's check. start: start this task. stalled (with --nudge only): the stall_budget-th continue prompt with no plan progress (the same progress fingerprint); record a blocker and stop. unknown: unreadable records or a plan without a contract; use the resume flow."
+      "description": "done: every task is closed (for a v8 plan, final_review says whether the Final Review is still owed). blocked: needs says what unblocks it. accept_handoff: accept the packet with your own pane. complete: the criteria are satisfied, record the invariant observations and run the ledger's complete. gate: run each unsatisfied criterion's check. start: start this task. stalled (with --nudge only): the stall_budget-th continue prompt with no plan progress (the same progress fingerprint); record a blocker and stop. unknown: unreadable records or a plan without a contract; use the resume flow."
     },
     "task": { "type": ["string", "null"] },
     "criteria": {
@@ -87,6 +87,10 @@
         "continue": { "type": "boolean" },
         "reason": { "enum": [null, "done", "blocked", "stalled", "unknown"] }
       }
+    },
+    "final_review": {
+      "enum": ["owed", "recorded"],
+      "description": "v8 plans with action done only: whether the Final Review has left analysis_results/SECURITY_REVIEW.md with no unresolved critical finding. owed means the plan is not finished: needs names what is missing and the execute Completion section runs next (loop.sh runs it before reporting the plan complete)."
     },
     "error": { "type": "string", "maxLength": 300 }
   }

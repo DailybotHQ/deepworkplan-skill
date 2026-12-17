@@ -158,9 +158,11 @@ _repo() {
     mkdir -p "$R/skills/deepworkplan"
     printf -- '---\nname: deepworkplan\nversion: "%s"\n---\n' "$version" > "$R/skills/deepworkplan/SKILL.md"
     git -C "$R" add -A
-    git -C "$R" -c user.email=t@t -c user.name=t commit -qm "chore: base"
-    for t in "$@"; do git -C "$R" tag "$t"; done
-    git -C "$R" -c user.email=t@t -c user.name=t commit -q --allow-empty -m "feat(skill)!: something new"
+    git -C "$R" -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -qm "chore: base"
+    # lightweight tags, whatever the developer's global git config says
+    # (tag.gpgsign=true turns a plain `git tag` into a signed annotated tag)
+    for t in "$@"; do git -C "$R" -c tag.gpgsign=false tag "$t"; done
+    git -C "$R" -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -q --allow-empty -m "feat(skill)!: something new"
 }
 
 _decide() { # _decide <head message> — run auto-release's decision step in $R
@@ -200,7 +202,7 @@ _decide() { # _decide <head message> — run auto-release's decision step in $R
     grep -qF 'files: SHA256SUMS' "$REPO_ROOT/.github/workflows/auto-release.yml"
     grep -q 'gh release create "$TAG" SHA256SUMS' "$WF"
     grep -q 'bash scripts/generate-checksums.sh' "$WF"
-    grep -q 'npx --yes skills add "https://github.com/DailybotHQ/deepworkplan-skill/tree/${TAG}"' "$WF"
+    grep -q 'npx --yes skills@1.11.0 add "https://github.com/DailybotHQ/deepworkplan-skill/tree/${TAG}"' "$WF"
     _repo 6.1.0 v6.1.0 v7.0.0-beta.1
     _step "$WF" "Validate the requested version" > "$R/validate.sh"
     for bad in 7.0.0 7.0.0-beta v7.0.0-beta.1 '7.0.0-beta.1; touch pwned' 7.0.0-nightly.1; do
@@ -251,8 +253,8 @@ PY
 @test "a commit subject cannot inject step outputs through the multi-line delimiter" {
   python3 -c 'import yaml' 2>/dev/null || skip "PyYAML not installed (CI installs it)"
     _repo 6.1.0 v6.1.0
-    git -C "$R" -c user.email=t@t -c user.name=t commit -q --allow-empty -m "EOF"
-    git -C "$R" -c user.email=t@t -c user.name=t commit -q --allow-empty -m "new_version=6.6.6"
+    git -C "$R" -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -q --allow-empty -m "EOF"
+    git -C "$R" -c user.email=t@t -c user.name=t -c commit.gpgsign=false commit -q --allow-empty -m "new_version=6.6.6"
     _decide 'feat(skill)!: something new' >/dev/null
     parsed="$(_gh_outputs "$R/out")"
     printf '%s\n' "$parsed" | grep -qx 'new_version=7.0.0'

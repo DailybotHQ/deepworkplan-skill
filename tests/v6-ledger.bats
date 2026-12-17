@@ -30,9 +30,13 @@ teardown() {
 }
 
 # Writes a v6 contract fixture whose single task's touched_surface is the
-# scratch source file, stamped with its computed contract_id.
+# scratch source file, stamped with its computed contract_id. Every
+# gate_intent check is GATE_CHECK (default `cat src/check.txt`): the gate
+# runner records evidence only for the declared check, so a test that runs
+# another command declares it here first.
 _write_contract() {
-  PLAN="$PLAN" SRC="src/check.txt" python3 - "$FIXTURE" <<'PY'
+  PLAN="$PLAN" SRC="src/check.txt" \
+    GATE_CHECK="${GATE_CHECK:-cat src/check.txt}" python3 - "$FIXTURE" <<'PY'
 import json, os, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.environ.get('PLAN', ''), '../../..'))
@@ -45,6 +49,8 @@ doc = json.load(open(sys.argv[1]))
 doc['plan'] = 'PLAN_ledger_bats'
 for task in doc['tasks']:
     task['touched_surface'] = [os.environ['SRC']]
+    for intent in task['gate_intent']:
+        intent['check'] = os.environ['GATE_CHECK']
 doc['scope']['allowed_command_classes'] = [
     'cat', 'echo', 'true', 'definitely-not-a-command-xyz']
 doc.pop('contract_id', None)
@@ -119,11 +125,16 @@ PY
     --actor-kind human --human-note "$BATS_TEST_DIRNAME/fixtures/v6/human-note.md" --actor-identity bats --idempotent
   python3 "$LEDGER" --plan "$PLAN" append --type task_start \
     --json '{"task": "T-publish-schemas"}' --idempotent
+  # the declared check fails: its input is gone, so cat exits nonzero and
+  # writes the cause to stderr
+  rm "$TEST_REPO/src/check.txt"
   run python3 "$LEDGER" --plan "$PLAN" gate --task T-publish-schemas \
-    --criterion AC-valid-contract-shape --json '"echo out; echo err >&2; exit 7"'
+    --criterion AC-valid-contract-shape --json '"cat src/check.txt"'
   [ "$status" -eq 1 ]
-  run bash -c "grep -l 'err' $PLAN/gates/T-publish-schemas/*.log"
+  run bash -c "grep -l 'No such file' $PLAN/gates/T-publish-schemas/*.log"
   [ "$status" -eq 0 ]
+  run python3 "$LEDGER" --plan "$PLAN" inspect
+  grep -q 'gate_run' <<<"$output"
 }
 
 @test "equivalent input reuses evidence; changed input re-runs" {
@@ -147,6 +158,7 @@ PY
 }
 
 @test "a command that never runs records no event; a shell 127 is history" {
+  GATE_CHECK=definitely-not-a-command-xyz _write_contract
   python3 "$LEDGER" --plan "$PLAN" append --type approval \
     --json '{"authority": "bats", "mechanism": "plan_authorship",
              "plan_digest": "1111111111111111111111111111111111111111111111111111111111111111"}' \
@@ -286,22 +298,32 @@ PY
 }
 
 @test "gate runs bind to declared intent, task start and command class (M5)" {
+  # a recorded contract (written directly, never materialized, so the
+  # draft-time class check did not run) whose declared check is outside the
+  # declared command classes
+  GATE_CHECK='grep -c x src/check.txt' _write_contract
   python3 "$LEDGER" --plan "$PLAN" append --type approval \
     --json '{"authority": "bats", "mechanism": "plan_authorship",
              "plan_digest": "1111111111111111111111111111111111111111111111111111111111111111"}' \
     --actor-kind human --human-note "$BATS_TEST_DIRNAME/fixtures/v6/human-note.md" --actor-identity bats --idempotent
   # observed evidence exists only inside an attempt: no task_start, no gate
   run python3 "$LEDGER" --plan "$PLAN" gate --task T-publish-schemas \
-    --criterion AC-valid-contract-shape --json '"cat src/check.txt"'
+    --criterion AC-valid-contract-shape --json '"grep -c x src/check.txt"'
   [ "$status" -eq 1 ]
   grep -q 'no task_start' <<<"$output"
   python3 "$LEDGER" --plan "$PLAN" append --type task_start \
     --json '{"task": "T-publish-schemas"}' --idempotent
   # the criterion must be one this task declares
   run python3 "$LEDGER" --plan "$PLAN" gate --task T-publish-schemas \
-    --criterion AC-journal-catalog-closed --json '"cat src/check.txt"'
+    --criterion AC-journal-catalog-closed --json '"grep -c x src/check.txt"'
   [ "$status" -eq 1 ]
   grep -q 'not declared in task' <<<"$output"
+  # the command must be the check declared for the criterion: an
+  # allowed-class command the agent chose is refused (D1)
+  run python3 "$LEDGER" --plan "$PLAN" gate --task T-publish-schemas \
+    --criterion AC-valid-contract-shape --json '"cat src/check.txt"'
+  [ "$status" -eq 1 ]
+  grep -q 'is not the check task T-publish-schemas declares' <<<"$output"
   # the command must be inside the declared command classes
   run python3 "$LEDGER" --plan "$PLAN" gate --task T-publish-schemas \
     --criterion AC-valid-contract-shape --json '"grep -c x src/check.txt"'
@@ -416,17 +438,19 @@ PY
     --actor-kind human --human-note "$BATS_TEST_DIRNAME/fixtures/v6/human-note.md" --actor-identity bats --idempotent
   python3 "$LEDGER" --plan "$PLAN" append --type task_start \
     --json '{"task": "T-publish-schemas"}' --idempotent
-  # run gates for every criterion the task's gate_intent declares
-  for crit in $(python3 -c '
+  # run the declared check for every criterion the task's gate_intent
+  # declares (criterion and check JSON-encoded, one pair per line)
+  while IFS=$'\t' read -r crit check; do
+    python3 "$LEDGER" --plan "$PLAN" gate --task T-publish-schemas \
+      --criterion "$crit" --json "$check" >/dev/null
+  done < <(python3 -c '
 import json, sys
 doc = json.load(open(sys.argv[1]))
 for t in doc["tasks"]:
     if t["id"] == "T-publish-schemas":
-        print(" ".join(g["criterion"] for g in t["gate_intent"]))
-' "$PLAN/contract.json"); do
-    python3 "$LEDGER" --plan "$PLAN" gate --task T-publish-schemas \
-      --criterion "$crit" --json '"true"' >/dev/null
-  done
+        for g in t["gate_intent"]:
+            print("%s\t%s" % (g["criterion"], json.dumps(g["check"])))
+' "$PLAN/contract.json")
   run python3 "$LEDGER" --plan "$PLAN" complete --task T-publish-schemas
   [ "$status" -eq 0 ]
   grep -q 'criteria satisfied' <<<"$output"

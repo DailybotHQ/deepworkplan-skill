@@ -63,6 +63,8 @@ if sys.argv[4] == 'signoff':
             c['accepted_evidence'] = ['asserted']
 json.dump(doc, open(sys.argv[2], 'w'), indent=2)
 PY
+  # the verbatim request a v8 materialize requires (create/v6.md)
+  mkdir -p "$PLAN/analysis_results" && printf 'bats fixture request\n' > "$PLAN/analysis_results/HUMAN_NOTE.md"
   run python3 "$LEDGER" --plan "$PLAN" materialize --contract "$PLAN/draft.json" --authority bats --mechanism plan_authorship
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
   rm -f "$PLAN/draft.json"
@@ -289,7 +291,10 @@ PY
   _ledger gate --task "$T2" --criterion "$AC2" --json '"python3 -c pass"' >/dev/null
   [ "$(_na '(d["action"], d["task"], d["needs"].startswith("INV-x last evaluated at seq "), d["needs"].endswith("record each evaluation at or after the task start"))')" = "('complete', '$T2', True, True)" ]
   _ledger append --type observation --json '{"statement":"INV-x: pass","trust":"asserted"}' >/dev/null
-  [ "$(_na '(d["action"], d["needs"])')" = "('done', None)" ]
+  # every task closed: the v8 plan still owes its Final Review
+  [ "$(_na '(d["action"], d["final_review"], d["needs"].startswith("Final Review owed: "))')" = "('done', 'owed', True)" ]
+  printf '# Security review\n\nNo unresolved critical findings.\n' > "$PLAN/analysis_results/SECURITY_REVIEW.md"
+  [ "$(_na '(d["action"], d["final_review"], d["needs"])')" = "('done', 'recorded', None)" ]
 }
 
 @test "a v8 plan never reads done while its completion check is owed (invariants since the start)" {

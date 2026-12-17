@@ -331,6 +331,14 @@ def records(plan, documents, report):
                    'an approval cites the live contract id',
                    f'no approval cites the live contract id {rec.contract_id[:12]} — an unapproved '
                    'contract cannot execute (amend with a fresh approval)')
+    # D1: observed evidence counts only when the run was the declared check.
+    # A mismatch (recorded before the runner enforced the binding, or by
+    # hand) is a FAIL, reported by seq and never repaired in place.
+    report.extend([f'gate_run seq {seq} ({task}/{crit}) ran {cmd[:120]!r}, not the check the '
+                   'task declares — observed evidence for a check that never ran'
+                   for seq, task, crit, cmd in ledger.undeclared_gate_runs(
+                       [doc for _rev, _name, doc in chain], events)],
+                  'every gate_run ran the check its task declares')
     snapshot = ledger.read_only_snapshot(rec)
     state = documents.get('state')
     if state is None:

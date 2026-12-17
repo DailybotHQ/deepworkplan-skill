@@ -54,6 +54,8 @@ for c in doc['acceptance']['criteria']:
     c['accepted_evidence'] = ['observed']
 json.dump(doc, open(sys.argv[2], 'w'))
 PY
+    # the verbatim request a v8 materialize requires (create/v6.md)
+    mkdir -p "$PLAN/analysis_results" && printf 'bats fixture request\n' > "$PLAN/analysis_results/HUMAN_NOTE.md"
     python3 "$LEDGER" --plan "$PLAN" materialize --contract "$PLAN/draft.json" --authority bats --mechanism plan_authorship >/dev/null
     rm -f "$PLAN/draft.json"
     read -r T1 AC1 <<< "$(python3 -c 'import json,sys; t=json.load(open(sys.argv[1]))["tasks"][0]; print(t["id"], t["gate_intent"][0]["criterion"])' "$PLAN/contract.json")"

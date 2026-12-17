@@ -38,7 +38,13 @@ One prompt works in every host. Name the plan folder:
    session has room; the next firing picks up from the plan state.
 2. **Stop on `loop: stop`.** `done`: run the execute flow's Completion
    section once (`execute/v6.md`: receipt, evidence export, Final Review,
-   the queue entry) unless it already ran, report, and end the loop.
+   the queue entry) unless it already ran, report, and end the loop. For a
+   v8 plan the step says which: `final review: owed` (JSON
+   `final_review: "owed"`) means the Final Review has not left
+   `analysis_results/SECURITY_REVIEW.md` with no unresolved critical
+   finding, so the plan is not finished; run it, then run the step again
+   until it reports `recorded`. Never report the plan complete while it is
+   owed.
    `blocked`: the blocker is already recorded; say what it needs and end the
    loop. `stalled`: record a blocker (class, resolver, needs) with
    `ledger.py block`, then end the loop. `unknown`: end the loop and run the
@@ -103,7 +109,10 @@ needs a trusted workspace headless (`--skip-trust` or
 `GEMINI_CLI_TRUST_WORKSPACE=true`); where its individual tier no longer
 signs in, Antigravity (`agy -p`) is the Google route.
 
-It stops on the step's verdict (exit 0 done, 3 blocked, 6 unknown), after
+It stops on the step's verdict (exit 0 done, 3 blocked, 6 unknown). On
+`done` with the Final Review owed it runs the agent once more with a Final
+Review prompt and asks again; still owed, it exits 7 instead of reporting
+the plan complete. It also stops after
 `--max-idle` runs (default: the plan's `autonomy.stall_budget`, else 3)
 with no plan progress (4; it records a
 C7 blocker on the plan's next task, resolved by the lead when a handoff is

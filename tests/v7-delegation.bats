@@ -58,6 +58,10 @@ doc['scope']['allowed_paths'] = ['src/']
 for t in doc['tasks']:
     t['touched_surface'] = ['src/']
     t['prerequisites'] = []  # ordering is covered by tests/v7-contract.bats (X-3)
+    # the gate runner records evidence only for the declared check: the
+    # parent's own gate checks the integrated output exists
+    for g in t['gate_intent']:
+        g['check'] = 'test -s src/delegate-output.txt'
 if sys.argv[3]:
     exec(sys.argv[3])
 json.dump(doc, open(sys.argv[2], 'w'), indent=2)
@@ -99,7 +103,8 @@ _refusals() { python3 -c 'import json,sys; print(sum(1 for l in open(sys.argv[1]
   [ "$status" -eq 5 ]
   [ "$(_refusals)" -eq 1 ]
   # sequential fallback: implement here, gate here, complete
-  python3 "$LEDGER" --plan "$PLAN" gate --task T-publish-schemas --criterion AC-valid-contract-shape --json '"python3 --version"' >/dev/null
+  echo 'parent output' > "$REPO/src/delegate-output.txt"
+  python3 "$LEDGER" --plan "$PLAN" gate --task T-publish-schemas --criterion AC-valid-contract-shape --json '"test -s src/delegate-output.txt"' >/dev/null
   run python3 "$LEDGER" --plan "$PLAN" complete --task T-publish-schemas
   [ "$status" -eq 0 ]
 }

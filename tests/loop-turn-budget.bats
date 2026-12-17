@@ -43,6 +43,8 @@ for c in doc['acceptance']['criteria']:
     c['accepted_evidence'] = ['observed']
 json.dump(doc, open(sys.argv[2], 'w'))
 PY
+    # the verbatim request a v8 materialize requires (create/v6.md)
+    mkdir -p "$PLAN/analysis_results" && printf 'bats fixture request\n' > "$PLAN/analysis_results/HUMAN_NOTE.md"
     PYTHONDONTWRITEBYTECODE=1 python3 "$REPO_ROOT/skills/deepworkplan/shared/ledger.py" --plan "$PLAN" materialize --contract "$PLAN/draft.json" --authority bats --mechanism plan_authorship >/dev/null
     bytes="$(PYTHONDONTWRITEBYTECODE=1 python3 "$REPO_ROOT/skills/deepworkplan/shared/next_action.py" --plan "$PLAN" | wc -c | tr -d ' ')"
     rm -rf "$WORK"

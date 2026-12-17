@@ -52,6 +52,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -246,8 +247,21 @@ def materialize_plan(plan_dir, contract_file, authority='developer',
             % (contract.get('plan'), folder))
     cid = contract_v6.compute_contract_id(contract)
     digest = plan_markdown_digest(plan_dir)
-    manifest_url = MANIFEST_URL_BY_GENERATION[
-        contract_v6.contract_generation(contract)]
+    generation = contract_v6.contract_generation(contract)
+    note_path = os.path.join(plan_dir, 'analysis_results', 'HUMAN_NOTE.md')
+    note_text = ''
+    if os.path.isfile(note_path):
+        with open(note_path, encoding='utf-8', errors='replace') as fh:
+            note_text = fh.read().strip()
+    if generation == 'v8' and not note_text:
+        # every plan keeps the human's request verbatim (create/v6.md);
+        # a v8 approval is recorded only next to it - the approved
+        # contract binds, the note is what it was derived from
+        raise LedgerError(
+            'materialize refused: no analysis_results/HUMAN_NOTE.md - '
+            'write the human\'s request verbatim there first (create/v6.md: '
+            'keep the request verbatim, then review); nothing was written')
+    manifest_url = MANIFEST_URL_BY_GENERATION[generation]
 
     # -- 1. manifest: the contract pointer (written first, A12) ----------
     manifest_path = os.path.join(plan_dir, 'manifest.json')
@@ -356,6 +370,22 @@ class PlanRecords:
             return self._read_json(single)
         raise LedgerError('no contract.json and no contracts/ chain in %s'
                           % self.dir)
+
+    def contract_chain(self):
+        """Every contract revision on disk (contract.json and contracts/),
+        in revision order: what a recorded event may cite."""
+        docs = []
+        single = os.path.join(self.dir, 'contract.json')
+        if os.path.isfile(single):
+            docs.append(self._read_json(single))
+        chain_dir = os.path.join(self.dir, 'contracts')
+        if os.path.isdir(chain_dir):
+            for name in sorted(os.listdir(chain_dir)):
+                if name.endswith('.json'):
+                    docs.append(self._read_json(os.path.join(chain_dir,
+                                                             name)))
+        return sorted(docs, key=lambda d: d.get('revision', 0)
+                      if isinstance(d.get('revision'), int) else 0)
 
     @staticmethod
     def _read_json(path):
@@ -556,6 +586,69 @@ class CooperativeLock:
 # lock and no filesystem: they consume (contract, events) and return state.
 # Writer delegates to them, and scheduler.py imports them so the model and
 # the deterministic core can never disagree about what "satisfied" means.
+
+def normalize_command(command):
+    """A gate command in canonical shell form: a JSON string is split into
+    shell words, an argv list is taken as its words, and the words are
+    re-quoted with shlex.join. Comparing words (not whitespace-collapsed
+    text) keeps `grep "a  b"` and `grep "a b"` distinct, and an argv list
+    matches a declared check only when it is exactly that check's words."""
+    if isinstance(command, str):
+        try:
+            words = shlex.split(command)
+        except ValueError:  # unbalanced quotes: compare the raw words
+            words = command.split()
+    else:
+        words = [str(part) for part in (command or [])]
+    return shlex.join(words)
+
+
+def declared_checks_for(task, criterion):
+    """The normalized checks a task's gate_intent declares for a criterion:
+    the only commands whose run may become its observed evidence."""
+    return {normalize_command(g.get('check'))
+            for g in (task or {}).get('gate_intent', [])
+            if g.get('criterion') == criterion and
+            isinstance(g.get('check'), str)}
+
+
+def undeclared_gate_runs(contracts, events):
+    """Recorded gate_run events whose command is not the check their task
+    declares for their criterion, as (seq, task, criterion, command).
+
+    ``contracts`` is one contract or the whole revision chain: a run is
+    judged against the revision whose id it cites (any revision when it
+    cites none). Replay flags mismatches without rewriting history: a
+    journal written before the runner enforced the binding (or by hand)
+    is reported, never repaired in place."""
+    if isinstance(contracts, dict):
+        contracts = [contracts]
+    contracts = [c for c in (contracts or []) if isinstance(c, dict)]
+    by_id = {}
+    for doc in contracts:
+        cid = doc.get('contract_id') or contract_v6.compute_contract_id(doc)
+        by_id[cid] = doc
+    out = []
+    for event in events:
+        # only observed runs claim the declared check ran: a sign-off
+        # (trust asserted) and an imported v5 record (trust imported) carry
+        # their own provenance and are judged by their own rules
+        if event.get('type') != 'gate_run' or \
+                event.get('trust', 'observed') != 'observed':
+            continue
+        task, criterion = event.get('task'), event.get('criterion')
+        command = normalize_command(event.get('command'))
+        cited = by_id.get(event.get('contract_id'))
+        candidates = [cited] if cited is not None else contracts
+        declared = set()
+        for doc in candidates:
+            for t in doc.get('tasks', []):
+                if t.get('id') == task:
+                    declared |= declared_checks_for(t, criterion)
+        if command not in declared:
+            out.append((event.get('seq'), task, criterion, command))
+    return out
+
 
 def task_start_seq_of(events, task_id):
     """The seq of the task's latest task_start event, or None."""
@@ -1157,6 +1250,18 @@ class Writer:
                 'criterion %r is not declared in task %s gate_intent %s — '
                 'the linkage cannot be chosen after the run' %
                 (criterion, task_id, sorted(intents)))
+        # The command is the check the contract declared for this
+        # criterion (whitespace-normalized), never one the agent chose: an
+        # allowed-class command such as `python3 -c pass` would otherwise
+        # mint observed evidence for a check that never ran.
+        declared_checks = declared_checks_for(task, criterion)
+        if normalize_command(command) not in declared_checks:
+            raise LedgerError(
+                'gate command %r is not the check task %s declares for %s '
+                '(%s) — observed evidence is recorded only for the declared '
+                'check; changing the check is a contract amendment (refine)'
+                % (normalize_command(command), task_id, criterion,
+                   ' | '.join(sorted(declared_checks)) or 'none'))
         start = task_start_seq_of(self.events, task_id)
         if start is None:
             raise LedgerError(
@@ -1208,7 +1313,7 @@ class Writer:
             fh.write('$ %s\n\n--- stdout ---\n%s\n--- stderr ---\n%s\n'
                      '--- exit %d ---\n' % (command, out, err, exit_code))
         payload = {'command': command if isinstance(command, str)
-                   else ' '.join(command),
+                   else shlex.join(command),
                    'cwd': os.path.abspath(gate_cwd),
                    'timeout_seconds': timeout,
                    'exit_code': exit_code,
@@ -2599,6 +2704,16 @@ def self_test():
             check('gate criterion must bind to gate_intent', False)
         except LedgerError:
             check('gate criterion bound to gate_intent', True)
+        # 3b-bis. D1: only the declared check may become observed evidence
+        try:
+            writer.run_gate('T-implement', 'python3 -c pass',
+                            criterion='AC-one')
+            check('an undeclared command must be refused', False)
+        except LedgerError:
+            check('an undeclared command is refused (bound to the check)',
+                  True)
+        check('undeclared refusal records no gate_run',
+              not undeclared_gate_runs(writer.r.contract, writer.events))
         # 3c. the real executor produces the observed record and it
         # satisfies in-window
         run = writer.run_gate('T-implement', 'true', criterion='AC-one')
@@ -2620,7 +2735,7 @@ def self_test():
              'observable_check': 'true exits 0',
              'accepted_evidence': ['observed']})
         contract_two['tasks'][0]['gate_intent'].append(
-            {'criterion': 'AC-two', 'check': 'true exits 0'})
+            {'criterion': 'AC-two', 'check': 'true'})
         writer.r.contract = contract_two
         fresh = writer.run_gate('T-implement', 'true', criterion='AC-two')
         check('a different criterion never replays another linkage',
