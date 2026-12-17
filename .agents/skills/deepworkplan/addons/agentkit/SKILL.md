@@ -1,6 +1,6 @@
 ---
 name: deepworkplan-addon-agentkit
-description: Optional DeepWorkPlan addon that integrates coding-agents-kit (the `ak` command, DailybotHQ/coding-agents-kit pinned at v1.7.0, interface 1) as the headless delegation transport - a thin integrator that detects the kit through `ak doctor --json`, offers it (never imposes it) from onboard Phase 7b, documents the install from a clone of the pinned tag plus the kit's install.sh, records the acceptance in the .dwp/config.json addon registry, and maps a v7 plan's delegation operations (launch, observe, collect, cancel) onto one `ak run` per delegate in a dedicated git worktree. Never required, never a conformance gate. The kit launches agents in autonomy by default and its opt-out (--ask or AGENTKIT_PERMISSIONS=ask) always wins; the pack spells no CLI autonomy flag, never passes --auto, and passes --ask always for a read-only delegate and for writing delegates when a plan records the opt-out.
+description: Optional DeepWorkPlan addon that integrates coding-agents-kit (the `ak` command, DailybotHQ/coding-agents-kit pinned at v1.7.1, interface 1) as the headless delegation transport - a thin integrator that detects the kit through `ak doctor --json`, offers it (never imposes it) from onboard Phase 7b, documents the install from a clone of the pinned tag plus the kit's install.sh, records the acceptance in the .dwp/config.json addon registry, and maps a v7 plan's delegation operations (launch, observe, collect, cancel) onto one `ak run` per delegate in a dedicated git worktree. Never required, never a conformance gate. The kit launches agents in autonomy by default and its opt-out (--ask or AGENTKIT_PERMISSIONS=ask) always wins; the pack spells no CLI autonomy flag, never passes --auto, and passes --ask always for a read-only delegate and for writing delegates when a plan records the opt-out.
 version: "8.1.7"
 documentation_url: https://deepworkplan.com/kit/agentkit
 user-invocable: true
@@ -27,7 +27,7 @@ DWP); everything this addon relies on is the kit's frozen **interface 1**
 | Pin | Value |
 |-----|-------|
 | Product | `DailybotHQ/coding-agents-kit` |
-| Tag | `v1.7.0` (autonomy by default since `v0.2.0`; accounts, `ak usage`, `ak pick`, `ak profiles --json`, `--trust-cwd` and the `agentkit-orchestrate` skill since `v0.5.0`; Cursor's Linux login and Claude's `keychain` login kind since `v0.5.1`; a default account per CLI, `AGENTKIT_DEFAULT_PROFILE_<CLI>`, since `v0.5.2`; Codex started with `--no-daemon` when a shared home records a daemon from another machine, since `v0.5.3`; `ak capacity` with its usage cache, `ak lease` and `ak pick --owner` since `v0.6.0`; `ak capacity --self` inside Codex lanes, `ak pick --owner` counting the owner's own leases with `--reuse @profile` for a successor, one account per kind and profile, and Grok folder trust since `v0.6.1`; Antigravity quota and every account listed in `ak usage` since `v0.7.0`; a profile's suffixed credential variable counted as its login since `v0.7.1`; the first stable release, its interface committed to semantic versioning, `v1.0.0`; every profile, `@default` included, its own account inside a devcontainer-kit container, since `v1.0.1`; `ak usage` listing the measurable blocks first since `v1.1.0`; Herdr restoring a pane through `ak` — same account, key and permission posture after a reboot or Herdr restart, `AGENTKIT_HERDR_RESUME=0` turns it off — and `ak last` relaunching the newest session of that directory in any terminal since `v1.2.0`; the daemon-facing surface — `ak pick --kinds KIND,... --json` (pick-v2: the first kind in priority order with a qualifying account, the exact `launch.argv` and `launch.permissions` auto|ask) and the provider-neutral `--model` head flag mapped to each CLI's own (codex `-m`) since `v1.3.0`; `ak update <cli>` — the verified vendor update against the CLI's default home, whatever profile is active (the fix for updaters that resolve relative to a profile CODEX_HOME) — since `v1.4.0`. `ak update` is human-invoked only, never run by a daemon (the kit's SECURITY.md says so); `ak install` and `ak update` keep npm optional dependencies (the platform binary a CLI needs), check that the installed CLI starts and repair it once, and `ak doctor` flags a CLI that does not start, since `v1.5.1`; native orchestration — `ak ps [--json]` (`sessions-v1`: running sessions joined to their account's cached capacity, `thresholds`, `herdr_server`, `leases`), `ak run <kind> --pick` with `--failover N`, `--fallback KIND,...`, `--owner`, `--exclude`, the declared pool `--only @a,@b` / `AGENTKIT_POOL`, the model policy `--class reasoning|execution` (`models.toml`; deny and floor refuse with exit 2), `ak fanout run` with `--branch-prefix` and `--label` (`fanout-v1`), and the `run-envelope-v1` schema — since `v1.6.0`; the `qwen` kind (Qwen Code), the `*-local` kinds for a local model server (LM Studio, Ollama, llama.cpp, vLLM; `LOCAL_LLM_MODEL` names the model), kind aliases (`AGENTKIT_KIND_ALIASES`) and Omarchy support — `@default` follows the account Omarchy selected for Claude, Codex and Grok, `AGENTKIT_OMARCHY=0` turns it off — interface 1 unchanged, since `v1.7.0`) |
+| Tag | `v1.7.1` (autonomy by default since `v0.2.0`; accounts, `ak usage`, `ak pick`, `ak profiles --json`, `--trust-cwd` and the `agentkit-orchestrate` skill since `v0.5.0`; Cursor's Linux login and Claude's `keychain` login kind since `v0.5.1`; a default account per CLI, `AGENTKIT_DEFAULT_PROFILE_<CLI>`, since `v0.5.2`; Codex started with `--no-daemon` when a shared home records a daemon from another machine, since `v0.5.3`; `ak capacity` with its usage cache, `ak lease` and `ak pick --owner` since `v0.6.0`; `ak capacity --self` inside Codex lanes, `ak pick --owner` counting the owner's own leases with `--reuse @profile` for a successor, one account per kind and profile, and Grok folder trust since `v0.6.1`; Antigravity quota and every account listed in `ak usage` since `v0.7.0`; a profile's suffixed credential variable counted as its login since `v0.7.1`; the first stable release, its interface committed to semantic versioning, `v1.0.0`; every profile, `@default` included, its own account inside a devcontainer-kit container, since `v1.0.1`; `ak usage` listing the measurable blocks first since `v1.1.0`; Herdr restoring a pane through `ak` — same account, key and permission posture after a reboot or Herdr restart, `AGENTKIT_HERDR_RESUME=0` turns it off — and `ak last` relaunching the newest session of that directory in any terminal since `v1.2.0`; the daemon-facing surface — `ak pick --kinds KIND,... --json` (pick-v2: the first kind in priority order with a qualifying account, the exact `launch.argv` and `launch.permissions` auto|ask) and the provider-neutral `--model` head flag mapped to each CLI's own (codex `-m`) since `v1.3.0`; `ak update <cli>` — the verified vendor update against the CLI's default home, whatever profile is active (the fix for updaters that resolve relative to a profile CODEX_HOME) — since `v1.4.0`. `ak update` is human-invoked only, never run by a daemon (the kit's SECURITY.md says so); `ak install` and `ak update` keep npm optional dependencies (the platform binary a CLI needs), check that the installed CLI starts and repair it once, and `ak doctor` flags a CLI that does not start, since `v1.5.1`; native orchestration — `ak ps [--json]` (`sessions-v1`: running sessions joined to their account's cached capacity, `thresholds`, `herdr_server`, `leases`), `ak run <kind> --pick` with `--failover N`, `--fallback KIND,...`, `--owner`, `--exclude`, the declared pool `--only @a,@b` / `AGENTKIT_POOL`, the model policy `--class reasoning|execution` (`models.toml`; deny and floor refuse with exit 2), `ak fanout run` with `--branch-prefix` and `--label` (`fanout-v1`), and the `run-envelope-v1` schema — since `v1.6.0`; the `qwen` kind (Qwen Code), the `*-local` kinds for a local model server (LM Studio, Ollama, llama.cpp, vLLM; `LOCAL_LLM_MODEL` names the model), kind aliases (`AGENTKIT_KIND_ALIASES`) and Omarchy support — `@default` follows the account Omarchy selected for Claude, Codex and Grok, `AGENTKIT_OMARCHY=0` turns it off — interface 1 unchanged, since `v1.7.0`; the local model kinds request up to 8192 output tokens by default (`LOCAL_LLM_MAX_TOKENS`, was 4096), with the DeepWorkPlan pack `8.1.7`, herdr-peers `v2.4.3` and ai-diff-reviewer `v3.4.5` vendored, interface 1 unchanged, since `v1.7.1`) |
 | Interface | `1` (`ak doctor --json` → `"interface": 1`) |
 | Registry key | `agentkit` (`.dwp/config.json` → `addons.agentkit`) |
 | Transport | `headless` — provides `subagents`, `cancel_children`, `model_routing`; requires the `agent_delegation` grant |
@@ -117,7 +117,7 @@ Declining is a complete answer.
 ### Step 2 — Install (pinned; point-don't-run by default)
 
 ```
-git clone --branch v1.7.0 https://github.com/DailybotHQ/coding-agents-kit
+git clone --branch v1.7.1 https://github.com/DailybotHQ/coding-agents-kit
 ./coding-agents-kit/install.sh
 ```
 
@@ -132,7 +132,7 @@ re-detect afterwards.
 
 ### Step 3 — Record
 
-`python3 ../../shared/config.py enable agentkit --version v1.7.0 --repo <repo>`.
+`python3 ../../shared/config.py enable agentkit --version v1.7.1 --repo <repo>`.
 Delegation still needs each plan's contract to grant `agent_delegation` —
 enabling the addon grants nothing.
 
@@ -285,6 +285,37 @@ What lets a swarm hand work on before an account runs out
 With an older kit, the developer assigns accounts and an agent reads its own
 room once per task boundary with `ak usage <kind> @<profile> --json`.
 
+## Omarchy, Qwen Code and local models (coding-agents-kit `v1.7.0` and later)
+
+What the kit itself provides at the pin, from its own `docs/omarchy.md` and
+`docs/local-models.md`. These are kit capabilities: interface 1 is
+unchanged, and this addon passes no new flag and changes no transport step
+for them — a delegate's `<kind>` is simply whatever kind the developer
+names.
+
+- **Omarchy.** On Omarchy (`ID=omarchy` in `/etc/os-release`), `@default`
+  follows the account Omarchy selected for Claude, Codex and Grok when the
+  CLI runs through Omarchy's account dispatcher and its home variable is
+  unset; an explicit home variable and every named profile still win. A CLI
+  that a pacman package owns is left to the system: `ak update` skips it,
+  naming the package, and `omarchy update` moves it. `AGENTKIT_OMARCHY=0`
+  turns this off.
+- **Qwen Code.** The canonical kind `qwen` (`ak qwen`).
+- **Local models.** The kinds `claude-local`, `codex-local`, `pi-local`,
+  `opencode-local` and `qwen-local` point each CLI at a model served by
+  LM Studio (the default address), Ollama, llama.cpp or vLLM; a kind whose
+  protocol the server does not speak fails at its first request (llama.cpp
+  and vLLM serve Chat Completions). `LOCAL_LLM_MODEL` is required — the
+  model id the server lists, never assumed. `LOCAL_LLM_CONTEXT_WINDOW`
+  defaults to `32768` and `LOCAL_LLM_MAX_TOKENS` to `8192` (the output
+  limit Pi and Claude Code request).
+- **Kind aliases.** `AGENTKIT_KIND_ALIASES` in the kit's env file names
+  kinds after the developer's choice, for example `claude-qwen=claude-local`;
+  every command accepts them, and an alias never shadows a kind or a CLI.
+
+The kit's own docs are authoritative for each of these; a plan that wants a
+local model names the kind (or alias) like any other.
+
 ## Failure-mode guardrails
 
 - **Never required, never blocking.** Not installed, not logged in, unknown
@@ -297,7 +328,7 @@ room once per task boundary with `ak usage <kind> @<profile> --json`.
 ## Validation checklist (component 4 — mirrored from SPEC §8)
 
 1. `SKILL.md`, `SPEC.md`, `addon.json`, `templates/INTEGRATION.md` exist;
-   the descriptor pins `DailybotHQ/coding-agents-kit` `v1.7.0`, interface 1,
+   the descriptor pins `DailybotHQ/coding-agents-kit` `v1.7.1`, interface 1,
    transport `headless`.
 2. Detection is read-only and reports `interface` 1, or one warning.
 3. Install used the pinned tagged clone + `install.sh`; nothing piped.

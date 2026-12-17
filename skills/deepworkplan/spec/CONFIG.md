@@ -36,7 +36,7 @@ Both files share one shape:
     "ai-diff-reviewer": { "enabled": true, "version": "v3.4.5" },
     "herdr":            { "enabled": true, "version": "v2.4.3" },
     "agentkit":         { "enabled": false },
-    "devcontainer":     { "enabled": true, "version": "v1.5.2" },
+    "devcontainer":     { "enabled": true, "version": "v1.5.3" },
     "vim":              { "enabled": true, "version": "v1.1.4" },
     "dailybot":         { "enabled": true, "version": "v3.25.7" }
   }
