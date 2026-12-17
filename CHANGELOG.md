@@ -11,6 +11,16 @@ the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 > hand-written part is an optional `## [Unreleased]` block above the newest
 > version: the next stable release folds its body into its own section.
 
+## [8.1.8] — 2026-12-17
+
+### Changes
+
+- Merge pull request #122 from DailybotHQ/fix/pins-herdr-2.4.3-reviewer-3.4.5-agentkit-1.7.1
+- fix(addon): record agentkit v1.7.1 in the SPEC registry entry and versioning section
+- fix(addon): pin coding-agents-kit v1.7.1 and devcontainer-kit v1.5.3
+- fix(addon): pin herdr-peers v2.4.3 and ai-diff-reviewer v3.4.5
+
+
 ## [8.1.7] — 2026-12-17
 
 ### Changes
