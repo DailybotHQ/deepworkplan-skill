@@ -58,7 +58,7 @@ kit** is coding-agents-kit; **the addon** is this folder.
   fetch-and-execute pipeline **MUST NOT** appear anywhere in this pack's
   text. The addon **MUST NOT** install coding-agent CLIs on its own.
 - On acceptance the addon **MUST** record `addons.agentkit` =
-  `{"enabled": true, "version": "v1.0.1"}` through `shared/config.py
+  `{"enabled": true, "version": "v1.7.1"}` through `shared/config.py
   enable`. Enabling grants no plan any authority.
 
 ## 5. The Transport (v7 delegation)
@@ -180,7 +180,7 @@ here blocks `onboard`, `create`, `execute` or `verify`.
 
 This SPEC versions independently. Compatibility is decided by the kit's
 interface integer (`1`); the installed release by the pinned tag
-(`v1.0.1`), moved only by a parity-tested pack change. The default
+(`v1.7.1`), moved only by a parity-tested pack change. The default
 permission posture is behaviour, not interface: the kit carries it in its
 minor version (`v0.2.0`), and SPEC 0.2.0 describes it.
 
