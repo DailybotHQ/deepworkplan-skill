@@ -11,6 +11,15 @@ the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 > hand-written part is an optional `## [Unreleased]` block above the newest
 > version: the next stable release folds its body into its own section.
 
+## [8.1.7] — 2026-12-17
+
+### Changes
+
+- Merge pull request #121 from DailybotHQ/fix/pins-agentkit-1.7.0-devcontainer-1.5.2-dailybot-3.25.7
+- Merge remote-tracking branch 'origin/main' into fix/pins-agentkit-1.7.0-devcontainer-1.5.2-dailybot-3.25.7
+- fix(addon): pin coding-agents-kit v1.7.0, devcontainer-kit v1.5.2 and agent-skill v3.25.7
+
+
 ## [8.1.6] — 2026-12-17
 
 ### Changes
