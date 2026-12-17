@@ -176,7 +176,7 @@ python3 <pack>/shared/addon_sync.py plan --repo .
 addon               scope         installed   pin         action
 ------------------  ------------  ----------  ----------  ----------
 agentkit            machine       v0.4.0      v1.0.1      upgrade
-ai-diff-reviewer    repo          v3.1.0      v3.3.14      upgrade
+ai-diff-reviewer    repo          v3.1.0      v3.4.5      upgrade
 dailybot            repo          -           v3.25.7    install
 dependency-upgrade  repo          yes         (in pack)   record
 design-system       repo          -           (in pack)   evaluate

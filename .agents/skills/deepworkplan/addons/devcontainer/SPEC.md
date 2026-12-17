@@ -225,8 +225,8 @@ addon's container profile): enable the kit's Herdr machine option; `dck up`
 `~/.ssh/config` include and **MUST** be run only with its own explicit
 approval. Peers then run the pinned herdr-peers skill inside the container
 (`../herdr/install.md` §3); every image since `v0.3.5` carries herdr-peers
-(`v1.5.2` bakes `v2.4.2`, the herdr addon's pin; when the two differ,
-install the pinned skill over it — with autopilot, the
+(`v1.5.2` bakes `v2.4.2`; the herdr addon pins `v2.4.3`, so install
+the pinned skill over it — with autopilot, the
 loop, the brain, revive and the fleet UI included, and keeps its state on
 the state volume). The
 kit's `[herdr] layout` key (`"standard"`: App · Editor · Development ·

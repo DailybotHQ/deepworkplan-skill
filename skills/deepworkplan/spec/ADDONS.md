@@ -291,7 +291,7 @@ form**; only its CI surface is optional.
 
 - **Required local review (baseline since standard 2.3.0).** The `onboard` flow
   **MUST** install the vendored coding-agent skill
-  (`npx --yes skills add https://github.com/DailybotHQ/ai-diff-reviewer/tree/v3.4.4 --skill ai-diff-reviewer -y`
+  (`npx --yes skills add https://github.com/DailybotHQ/ai-diff-reviewer/tree/v3.4.5 --skill ai-diff-reviewer -y`
   — **tag-pinned**, both `--yes` and `-y` required) and bootstrap a
   repo-tailored extension file (`.review/extension.md`, via the upstream
   `generate-extension` sub-skill) as part of the baseline scaffolding
@@ -348,14 +348,14 @@ form**; only its CI surface is optional.
 ### 6.6 Herdr (sixth addon — interactive delegation transport, thin integrator)
 
 An optional addon integrating **herdr-peers** (`DailybotHQ/herdr-peers`,
-MIT, its own release cycle) pinned at `v2.4.2` (protocol/interface `1` or `2`), as
+MIT, its own release cycle) pinned at `v2.4.3` (protocol/interface `1` or `2`), as
 the **interactive** transport of v7 delegation
 ([`V7_CONTRACT.md`](V7_CONTRACT.md)): one `herdr-peers ask` to a peer agent
 in a [Herdr](https://herdr.dev) pane on any reachable machine, recorded in
 the plan journal before the reply is relied on, the reply asserted until
 the plan's own gates observe the work. `onboard` Phase 7b offers it as an
 **explicit opt-in**; installs are the pinned skills
-(`herdr-peers@v2.4.2`, Herdr's official `herdr@v0.9.3`).
+(`herdr-peers@v2.4.3`, Herdr's official `herdr@v0.9.3`).
 
 Placement decision (revised for 7.0.0): the peer protocol — stamp, grant,
 reply, loop guard, depth limit 1, fan-out cap, scope — moved out of the
@@ -450,12 +450,12 @@ The shipped set:
 | key | product (pinned) | provides_abilities | requires_grants | transport |
 |---|---|---|---|---|
 | `agentkit` | `DailybotHQ/coding-agents-kit` `v1.7.0`, interface 1 | `subagents`, `cancel_children`, `model_routing` | `agent_delegation` | `headless` |
-| `ai-diff-reviewer` | `DailybotHQ/ai-diff-reviewer` `v3.4.4` | — | — | — |
+| `ai-diff-reviewer` | `DailybotHQ/ai-diff-reviewer` `v3.4.5` | — | — | — |
 | `dailybot` | `DailybotHQ/agent-skill` `v3.25.7` | `telemetry` (reporting only, consent-gated) | — | — |
 | `dependency-upgrade` | in-pack only | — | — | — |
 | `design-system` | in-pack only | — | — | — |
 | `devcontainer` | `DailybotHQ/devcontainer-kit` `v1.5.2`, interface 2 | — | — | — |
-| `herdr` | `DailybotHQ/herdr-peers` `v2.4.2`, interface 1 or 2 | `subagents`, `cancel_children` | `agent_delegation` | `interactive` |
+| `herdr` | `DailybotHQ/herdr-peers` `v2.4.3`, interface 1 or 2 | `subagents`, `cancel_children` | `agent_delegation` | `interactive` |
 | `vim` | `DailybotHQ/deepworkplan-vim` `v1.1.4`, interface 1 | — | — | — |
 
 A descriptor is **data**: the pack executes nothing it names except its
