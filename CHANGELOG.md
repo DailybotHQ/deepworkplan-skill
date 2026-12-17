@@ -11,7 +11,20 @@ the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 > hand-written part is an optional `## [Unreleased]` block above the newest
 > version: the next stable release folds its body into its own section.
 
-## [Unreleased]
+## [8.1.6] — 2026-12-17
+
+### Changes
+
+- Merge pull request #120 from DailybotHQ/fix/p0-verification-gaps
+- ci(release): pin the skills CLI to 1.11.0 and drop --force
+- test(ci): create unsigned lightweight tags whatever the global git config says
+- fix(shared): judge only observed gate runs and compare checks as shell words
+- chore(skill): refresh the dogfood mirror and note the behavior changes
+- test(ci): hash with sha256sum where the hermetic PATH has no shasum
+- docs(skill): state portability claims with their evidence level
+- fix(create): define the review before materialize and require the verbatim request
+- fix(shared): never report a v8 plan finished while its Final Review is owed
+- fix(shared): bind gate evidence to the contract's declared check
 
 ### Behavior changes
 
@@ -45,6 +58,7 @@ the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
   "designed for" with an evidence column, `docs/COMPATIBILITY.md` adds the
   Fixture-tested level, and the Codex and Cursor rows match their current
   skill support.
+
 
 ## [8.1.5] — 2026-12-07
 
