@@ -11,7 +11,14 @@ the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 > hand-written part is an optional `## [Unreleased]` block above the newest
 > version: the next stable release folds its body into its own section.
 
-## [Unreleased]
+## [8.2.0] — 2026-12-24
+
+### Changes
+
+- Merge pull request #123 from DailybotHQ/feat/ecosystem-media-vim2
+- fix(addon): a corrected delegate keeps its worktree; state every write path
+- feat(addon): support coding-agents-kit 1.8, herdr-peers 2.6 and DeepWorkPlan Vim 2
+- fix(shared): warn about an installed addon whose interface is not supported
 
 The three products behind the `agentkit`, `herdr` and `vim` addons have new
 releases, and this version supports them.
@@ -36,6 +43,7 @@ releases, and this version supports them.
 - **An addon with an incompatible version now says so.** An installed product
   whose interface the pack does not support gave its documented warning only
   when the addon provided abilities; `vim` and `devcontainer` stayed silent.
+
 
 ## [8.1.8] — 2026-12-17
 
