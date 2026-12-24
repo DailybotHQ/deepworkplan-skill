@@ -199,7 +199,14 @@ _declared() { printf '%s' "$output" | python3 -c 'import json,sys; print(json.lo
   [ "$(printf '%s\n' "$stderr" | grep -c 'addon vim: installed without its interface surface')" -eq 1 ] || { echo "$stderr"; return 1; }
   printf '%s' "$output" | python3 -c 'import json,sys; v=json.load(sys.stdin)["addons"]["vim"]; assert v["state"] == "installed-without-surface" and not v["compatible"], v' || return 1
   mkdir -p "$HOME/.config/nvim/addon"
-  printf '{"interface": 1, "version": "v0.6.0"}\n' > "$HOME/.config/nvim/addon/surface.json"
+  # Version 1 with its surface: an older major, one warning (the addon
+  # provides no ability, so the warning cannot depend on one).
+  printf '{"interface": 1, "version": "v1.1.4"}\n' > "$HOME/.config/nvim/addon/surface.json"
+  run --separate-stderr _abilities
+  [ "$status" -eq 0 ] || return 1
+  [ "$(printf '%s\n' "$stderr" | grep -c 'addon vim: unknown interface major 1 (accepted 2)')" -eq 1 ] || { echo "$stderr"; return 1; }
+  printf '%s' "$output" | python3 -c 'import json,sys; v=json.load(sys.stdin)["addons"]["vim"]; assert v["detected"] and not v["compatible"], v' || return 1
+  printf '{"interface": 2, "version": "v2.0.1"}\n' > "$HOME/.config/nvim/addon/surface.json"
   run --separate-stderr _abilities
   [[ "$stderr" != *"vim"* ]] || return 1
   printf '%s' "$output" | python3 -c 'import json,sys; v=json.load(sys.stdin)["addons"]["vim"]; assert v["compatible"] and "state" not in v, v'
