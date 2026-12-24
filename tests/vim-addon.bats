@@ -7,7 +7,7 @@
 # The policy under test: the addon offers DeepWorkPlan Vim as an optional
 # machine-level install from onboard Phase 7b (explicit opt-in, never
 # required, never a conformance gate); detection, feature claims and the
-# install steps come from the product's addon/surface.json (interface 1) at
+# install steps come from the product's addon/surface.json (interface 2) at
 # the single pinned tag; an existing Neovim config is never overwritten
 # without explicit consent (a non-interactive install onto an existing
 # config aborts with instructions; backups go to
@@ -26,7 +26,7 @@ setup() {
     SPEC="$SK/spec/ADDONS.md"
     README="$SK/addons/README.md"
     ONBOARD="$SK/onboard/addons.md"
-    PIN_TAG="v1.1.4"
+    PIN_TAG="v2.0.1"
 }
 
 vim_doc_has() {
@@ -42,12 +42,12 @@ vim_doc_has() {
     # The release stamp owns the number: the addon carries the router's version.
     router="$(grep -m1 '^version:' "$SK/SKILL.md")"
     [ "$(grep -m1 '^version:' "$ADDON/SKILL.md")" = "$router" ]
-    vim_doc_has "$ADDON/SKILL.md" "a thin integrator that reads the product's own addon/surface.json (interface 1)"
+    vim_doc_has "$ADDON/SKILL.md" "a thin integrator that reads the product's own addon/surface.json (interface 2)"
     ! grep -q '^homepage:' "$ADDON/SKILL.md"
 }
 
 @test "SPEC: own version line, RFC-2119 keywords, the frozen install contract" {
-    grep -q '| \*\*Version\*\* | 0\.2\.0 |' "$ADDON/SPEC.md"
+    grep -q '| \*\*Version\*\* | 0\.3\.0 |' "$ADDON/SPEC.md"
     grep -q 'MUST NOT' "$ADDON/SPEC.md"
     grep -q 'SHOULD' "$ADDON/SPEC.md"
     vim_doc_has "$ADDON/SPEC.md" "three separate steps"
@@ -65,8 +65,8 @@ vim_doc_has() {
         grep -qF 'addon/surface.json' "$f"
     done
     # The product's identity files decide "installed" vs "existing config".
-    vim_doc_has "$ADDON/SPEC.md" "lacks either identity file (\`install.lua\`, \`lua/plugins.lua\`)"
-    vim_doc_has "$ADDON/SPEC.md" "**installed without surface**"
+    vim_doc_has "$ADDON/SPEC.md" "both identity files (\`lua/dwpvim/init.lua\`, \`install.sh\`)"
+    vim_doc_has "$ADDON/SPEC.md" "| **version 1** | both \`install.lua\` and \`lua/plugins.lua\` |"
     # An unknown interface major is one warning and "not available" — never an error.
     vim_doc_has "$ADDON/SPEC.md" "print exactly one warning line and treat the editor as **not available**"
     vim_doc_has "$ADDON/SKILL.md" "never an error of the repository or the plan"
@@ -104,9 +104,26 @@ vim_doc_has() {
     vim_doc_has "$ADDON/templates/INTEGRATION.md" "previous-deepworkplan-vim"
     vim_doc_has "$ADDON/templates/INTEGRATION.md" "install deferred: existing config, consent required"
     vim_doc_has "$ADDON/templates/INTEGRATION.md" "Never guess consent."
-    vim_doc_has "$ADDON/templates/INTEGRATION.md" "winget install Neovim.Neovim"
+    vim_doc_has "$ADDON/templates/INTEGRATION.md" "winget install -e --id Neovim.Neovim"
     vim_doc_has "$ADDON/templates/INTEGRATION.md" "Never piped PowerShell."
     vim_doc_has "$ADDON/templates/INTEGRATION.md" "Reconcile"
+}
+
+@test "version 1: upgraded only on an explicit yes, never through --yes" {
+    # The product's installer updates a version 1 checkout without asking, so
+    # the question belongs to the addon.
+    vim_doc_has "$ADDON/SPEC.md" "**Version 1 needs its own yes.**"
+    vim_doc_has "$ADDON/SPEC.md" "MUST NOT run it without an explicit yes"
+    vim_doc_has "$ADDON/SPEC.md" "MUST NOT pass \`--yes\` or set \`DWP_VIM_YES\`"
+    vim_doc_has "$ADDON/templates/INTEGRATION.md" "upgrade deferred: version 1 installed, consent required"
+}
+
+@test "honest claims: nothing in the pack promises the version 1 plan views" {
+    vim_doc_has "$ADDON/SPEC.md" "MUST NOT claim a plan browser, plan reader or lanes view"
+    run grep -rniE 'terminal editor for plans' "$SK" "$REPO_ROOT/README.md"
+    [ "$status" -ne 0 ]
+    run grep -rnE 'DwpLanes|dwp\.plans|plan_browser|orchestra_lanes|<Leader>P|lua install\.lua' "$SK" "$REPO_ROOT/README.md"
+    [ "$status" -ne 0 ]
 }
 
 @test "two routes: the full editor now, the plugin named for v7.1 and never offered for install" {

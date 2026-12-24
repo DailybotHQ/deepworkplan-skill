@@ -75,7 +75,7 @@ for key in os.listdir(root):
 # additive, a list of accepted majors (herdr-peers 2.0.0 kept protocol 1,
 # so the herdr descriptor accepts [1, 2] — a repo with either release
 # contributes the abilities instead of silently losing them)
-expected = {'agentkit': 1, 'herdr': [1, 2], 'devcontainer': 2, 'vim': 1}
+expected = {'agentkit': 1, 'herdr': [1, 2], 'devcontainer': 2, 'vim': 2}
 for key, iface in expected.items():
     doc = json.load(open(os.path.join(root, key, 'addon.json')))
     assert doc['product'].get('interface') == iface, (key, doc)
@@ -103,6 +103,6 @@ for f in sys.argv[1:]:
 
 @test "spec: ADDONS.md §7 documents the descriptor and the shipped table" {
   grep -q '^## 7\. Addon Descriptors (`addon.json`)$' "$SK/spec/ADDONS.md"
-  grep -qF '| `herdr` | `DailybotHQ/herdr-peers` `v2.4.3`, interface 1 or 2 | `subagents`, `cancel_children` | `agent_delegation` | `interactive` |' "$SK/spec/ADDONS.md"
+  grep -qF '| `herdr` | `DailybotHQ/herdr-peers` `v2.6.0`, interface 1 or 2 | `subagents`, `cancel_children` | `agent_delegation` | `interactive` |' "$SK/spec/ADDONS.md"
   grep -qF '"$id": "https://deepworkplan.com/schema/addon-descriptor/v1.json"' "$SK/spec/schema/addon-descriptor-v1.schema.json"
 }

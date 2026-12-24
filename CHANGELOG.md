@@ -11,6 +11,32 @@ the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 > hand-written part is an optional `## [Unreleased]` block above the newest
 > version: the next stable release folds its body into its own section.
 
+## [Unreleased]
+
+The three products behind the `agentkit`, `herdr` and `vim` addons have new
+releases, and this version supports them.
+
+- **Images, audio and follow-up turns through `agentkit`**
+  (coding-agents-kit v1.8.0). A plan task that names the files to produce can
+  have a Codex account generate them with `ak image` or `ak audio`, and a lead
+  can send a correction to a finished delegate with `ak run --resume`. It needs
+  a Codex account logged in with ChatGPT; audio also needs the Sound plugin in
+  that profile. The kit checks that a file is whole, not that it looks or
+  sounds right.
+- **DeepWorkPlan Vim v2.0.1**, a new editor with no plugins, under the MIT
+  license. It has no plan browser, lanes view or Markdown preview. An agent
+  upgrades a version 1 install only after an explicit yes, because its keys,
+  settings and plan views do not carry over.
+- **Asking a peer for images or audio through `herdr`** (herdr-peers v2.6.0).
+  The addon says when a peer is needed, how the request names its files and how
+  the reply is checked. herdr-peers moves no file between machines. The helper
+  and its autopilot also run natively on Windows (since v2.5.0).
+- **Dev containers get these releases** with devcontainer-kit v1.6.0. A
+  container rebuilt with it has the new editor.
+- **An addon with an incompatible version now says so.** An installed product
+  whose interface the pack does not support gave its documented warning only
+  when the addon provided abilities; `vim` and `devcontainer` stayed silent.
+
 ## [8.1.8] — 2026-12-17
 
 ### Changes

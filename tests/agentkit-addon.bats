@@ -2,7 +2,7 @@
 # The agentkit addon — a thin integrator of coding-agents-kit (`ak`) as the
 # headless delegation transport (spec/ADDONS.md §6.8, spec/V7_CONTRACT.md).
 # Policy under test: opt-in from onboard Phase 7b, never required; a single
-# pin (coding-agents-kit v1.7.1) across descriptor and docs; install by
+# pin (coding-agents-kit v1.8.0) across descriptor and docs; install by
 # tagged clone + install.sh only; permissions are the kit's — autonomy by
 # default, and the `--ask` / AGENTKIT_PERMISSIONS=ask opt-out always wins
 # (over `--auto` and over the env file; hub amendment A1) — while the pack
@@ -18,7 +18,7 @@ REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
 SK="$REPO_ROOT/skills/deepworkplan"
 ADDON="$SK/addons/agentkit"
 ONBOARD="$SK/onboard/addons.md"
-PIN="v1.7.1"
+PIN="v1.8.0"
 export PYTHONDONTWRITEBYTECODE=1
 
 doc_has() { tr '\n' ' ' < "$1" | tr -s ' ' | grep -qF -- "$2"; }
@@ -116,7 +116,7 @@ import resources
 off = resources.effective_abilities(None, sys.argv[2])
 assert not off["abilities"]["subagents"], off
 import config
-config.write_addon(sys.argv[2], "agentkit", True, "v1.7.1")
+config.write_addon(sys.argv[2], "agentkit", True, "v1.8.0")
 on = resources.effective_abilities(None, sys.argv[2])
 assert on["sources"]["model_routing"] == ["addon:agentkit"], on
 print("ok")' "$SK/shared" "$WORK/repo/.dwp"
@@ -138,5 +138,29 @@ print("ok")' "$SK/shared" "$WORK/repo/.dwp"
     doc_has "$ADDON/templates/INTEGRATION.md" 'A **read-only** delegate always gets `--ask`, with `--cwd` the repository'
     grep -qF -- '--cwd <repo> --timeout <seconds> --output-format json --ask' "$ADDON/templates/INTEGRATION.md"
     run grep -rnF 'and only when the plan records it' "$ADDON"
+    [ "$status" -ne 0 ]
+}
+
+@test "media and follow-up turns: detected by asking, granted, never overclaimed (kit v1.8.0)" {
+    # Detection asks the kit; a version number is not evidence.
+    doc_has "$ADDON/SPEC.md" 'Media support **MUST** be read from `ak media check --json` (`media-accounts-v1`), never inferred from the kit'
+    doc_has "$ADDON/SPEC.md" 'the addon **MUST NOT** install a plugin or sign in'
+    # It spends an account's limits, so it needs the grant.
+    doc_has "$ADDON/SPEC.md" 'so a plan **MUST** grant `agent_delegation` and the task **MUST** name the files'
+    # A saved voice and a replaced file are the developer's call.
+    doc_has "$ADDON/SPEC.md" '**MUST** be passed only on the developer'"'"'s explicit request'
+    doc_has "$ADDON/SKILL.md" 'Without a flag an existing file is never replaced'
+    # A whole file is not a right one.
+    doc_has "$ADDON/SPEC.md" 'never that its content is right; the task closes on its own gate'
+    # --resume keeps the account, and --with is no way around the autonomy rule.
+    doc_has "$ADDON/SKILL.md" 'It does not combine with `--pick`'
+    # A correction runs in the first turn's worktree, while the task is open.
+    doc_has "$ADDON/SPEC.md" 'it **MUST** reuse the worktree of the first turn and **MUST NOT** create one'
+    doc_has "$ADDON/templates/INTEGRATION.md" 'Create no worktree for it.'
+    # The -o paths are part of the declared write scope.
+    doc_has "$ADDON/SKILL.md" 'the media files at the `-o` paths'
+    doc_has "$ADDON/SPEC.md" '**`--with`.** The addon **MUST NOT** pass a CLI autonomy flag through it'
+    # Grok has a declared model flag at the pin.
+    run grep -nF 'Grok today' "$ADDON/SKILL.md"
     [ "$status" -ne 0 ]
 }

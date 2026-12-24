@@ -5,7 +5,7 @@ the pack.
 Contract (PLAN_024 item 3.5, agreed with the herdr-peers side 2026-11-15):
 
 - Schema ``dwp-queue-v1``; the document is closed (no unknown keys) so every
-  consumer — the herdr-peers daemon, the fleet UI, the vim plan browser —
+  consumer — the herdr-peers daemon, the fleet UI, an editor —
   reads one stable shape, the way it reads the manifest today.
 - Items: ``{plan, after (plan id | null), state: queued|started|done|skipped,
   lead (a pane address | null), start: prompt-lead|launch}``; the queue may

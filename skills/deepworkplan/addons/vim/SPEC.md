@@ -7,7 +7,7 @@ editor addon**: an opt-in capability that offers **DeepWorkPlan Vim** — the
 terminal editor for Deep Work Plan (Neovim 0.12+) — to the person working a
 repository, as an **optional, machine-level editor surface for agents and
 humans**. The editor itself lives in its own public repository
-(`DailybotHQ/deepworkplan-vim`, GPL-3.0) and versions independently of the
+(`DailybotHQ/deepworkplan-vim`, MIT since `v2.0.0`) and versions independently of the
 methodology pack; this addon is the **DWP-side integration contract only**:
 what the onboarding flow detects, how it offers, the absolute consent gate
 protecting an existing Neovim config, the documented install paths, and the
@@ -18,14 +18,14 @@ The addon is governed by [`../README.md`](../README.md) and
 baseline AI-first conformance. Since 7.0.0 it is a **wired, thin
 integrator**: `onboard` Phase 7b offers it as an explicit opt-in, and every
 claim it makes about the editor is read from the product's machine-readable
-surface (`addon/surface.json`, interface `1`) at the pinned tag
-`deepworkplan-vim@v1.1.4`.
+surface (`addon/surface.json`, interface `2`) at the pinned tag
+`deepworkplan-vim@v2.0.1`.
 
 ## Status of This Document
 
 | Field | Value |
 |-------|-------|
-| **Version** | 0.2.0 |
+| **Version** | 0.3.0 |
 | **Status** | Stable (DeepWorkPlan 7.0.0) |
 | **Companions** | `SKILL.md`, `templates/INTEGRATION.md`, `../README.md`, `../../spec/ADDONS.md`, `../../spec/V7_ROADMAP.md` |
 | **License** | MIT |
@@ -43,7 +43,7 @@ The RFC 2119 keywords (**MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**,
 
 Throughout, **the editor** means DeepWorkPlan Vim, the terminal editor for
 Deep Work Plan (repository `https://github.com/DailybotHQ/deepworkplan-vim`,
-GPL-3.0, CREDITS.md lineage preserved). **The addon** means this folder —
+MIT since `v2.0.0`; releases up to `v1.1.4` stay GPL-3.0 at their tags). **The addon** means this folder —
 the integration contract inside the DeepWorkPlan pack. The addon is **not**
 the editor and ships none of its code.
 
@@ -101,24 +101,24 @@ the consent gate, and validation.
   |-------|----------|---------|
   | **no Neovim** / **below 0.12** | `command -v nvim` empty / version < 0.12 | informational offer only |
   | **absent** | config dir missing or empty | install allowed on acceptance |
-  | **existing config** | config dir non-empty and lacks either identity file (`install.lua`, `lua/plugins.lua`) | a foreign config; never overwrite without consent |
-  | **installed without surface** | both identity files, no `addon/surface.json` | a release older than v0.4.0: interface unknown, **not compatible** |
-  | **installed** | both identity files and `addon/surface.json` | read `interface` and `version` from the file |
+  | **version 1** | both `install.lua` and `lua/plugins.lua` | `v1.1.4` or older (interface `1`, or no surface before v0.4.0): **not compatible**; the installer updates it in place, only after the explicit yes of §5 |
+  | **installed** | both identity files (`lua/dwpvim/init.lua`, `install.sh`) and `addon/surface.json` | read `interface` and `version` from the file |
+  | **installed without surface** | both v2 identity files, no `addon/surface.json` | a damaged version 2: **not compatible**; handled as an existing config |
+  | **existing config** | config dir non-empty and none of the other installed states | a foreign config; never overwrite without consent |
 
   When the evidence is inconclusive, the state MUST be treated as
   "existing config" so the consent gate governs — the safe direction.
-- **Interface check.** An installed surface whose `interface` is not `1` is
-  an unknown major: the addon MUST print exactly one warning line and treat
+- **Interface check.** An installed surface whose `interface` is not `2` is
+  an unknown major (version 1 reports `1`): the addon MUST print exactly one warning line and treat
   the editor as **not available** — never an error of the repository, the
-  plan, or the flow. The plugin's marker file
-  (`detect.marker`) means "plugins bootstrapped"; its absence MUST NOT be
-  read as "editor absent".
+  plan, or the flow. Interface 2 has no bootstrap marker.
 - The addon MUST present the editor **only as an offer**, stating what it is
   — **only** the features the pinned surface lists in `features[]` (at
-  `v1.1.4`: the command index, VS Code gestures, the read-only plan browser,
-  the markdown viewer, the consent-first installer, the read-only
-  orchestrator lanes view) — and what it costs (a
-  machine-level Neovim config, not a repo file). Declining MUST leave the
+  `v2.0.1`: file explorer, finder, Git review, hunks and history, language
+  servers, buffers and windows, terminal, command index, themes,
+  configuration, installer) — and what it costs (a
+  machine-level Neovim config, not a repo file). The addon MUST NOT claim a plan browser,
+  plan reader or lanes view: `v2.0.1` has none. Declining MUST leave the
   repository fully conformant.
 - In trust mode the addon MAY recommend the editor when Neovim ≥ 0.12 is
   detected, but it MUST still surface the offer and MUST NOT apply anything
@@ -142,6 +142,18 @@ The consent invariant, from the frozen product contract:
 - In an interactive context the addon asks; on consent the editor's own
   installer takes the backup to `~/.config/previous-deepworkplan-vim`. The
   backstop lives in the installer, not in the agent's judgment.
+- **Version 1 needs its own yes.** The product's installer updates a clean
+  version 1 checkout of the official repository in place without a question,
+  also without a terminal (one with local edits or another origin is handled
+  as an existing config, under the consent rule above),
+  so its backstop does not cover this state. The addon MUST say what the
+  upgrade removes (the plugins, the plan browser, the lanes view, the
+  Markdown preview; keys are defined anew and version 1 settings are not
+  read) and MUST NOT run it without an explicit yes. A non-interactive
+  context records `upgrade deferred: version 1 installed, consent required`.
+- The addon MUST NOT pass `--yes` or set `DWP_VIM_YES`, which moves a
+  foreign config aside without asking, unless the person explicitly accepted
+  exactly that move.
 - A no-config machine is the only state where install is not consent-gated
   by a *pre-existing* config — the offer acceptance itself is the consent.
 
@@ -151,14 +163,15 @@ The addon points at the editor's **versioned, documented** paths at the
 pinned tag. It MUST NOT vendor, mirror, re-implement, or "improve" the
 installer; the source of truth is `install.sh` at the editor repository
 root at the tag, with the website serving a byte-identical mirror. The
-pinned surface (`install` block of `addon/surface.json` at `v1.1.4`) names
+pinned surface (`install` block of `addon/surface.json` at `v2.0.1`) names
 the script location, its SHA-256 and the steps.
 
 - **macOS / Linux (canonical documented path):** the product's install
   page (`https://deepworkplan.com/vim`) — download the tag's `install.sh`
-  to a local file, verify its SHA-256 against the pinned surface (stop on a
+  (or the release asset; the website's mirror only when its digest matches) to
+  a local file, verify its SHA-256 against the pinned surface (stop on a
   mismatch — a mismatch MUST NOT be run), then run it with the ref pinned
-  (`DWP_VIM_REF=v1.1.4 bash install.sh`): **three separate steps**. A one-line
+  (`DWP_VIM_REF=v2.0.1 bash install.sh`): **three separate steps**. A one-line
   fetch-and-execute pipeline MUST NOT appear anywhere in this pack's
   text, even as an illustration of what not to do: lexical security
   scanners (Snyk E005 / Socket W012) flag the pipe shape wherever it
@@ -166,11 +179,16 @@ the script location, its SHA-256 and the steps.
   `6a05ed9`). The product's own documentation owns its one-liner; pack
   copy describes the flow, it never spells the pipeline.
 - **Windows (documented path — never piped PowerShell):**
-  `winget install Neovim.Neovim`, then a `git clone --branch v1.1.4` of the
-  repository into `%LOCALAPPDATA%\nvim`, then `lua install.lua`.
-- **Manual (any OS):** `git clone --branch v1.1.4` into the config dir, then
-  `lua install.lua`.
+  `winget install -e --id Neovim.Neovim`, then a `git clone --branch v2.0.1` of
+  the repository into `%LOCALAPPDATA%\nvim`, spelled for the shell in use
+  (`$env:LOCALAPPDATA` in PowerShell, `$LOCALAPPDATA` in Git Bash). Nothing
+  runs afterwards.
+- **Manual (any OS):** `git clone --branch v2.0.1` into the config dir.
+  Nothing runs afterwards.
 
+- **System packages.** The installer's preflight MAY install missing
+  prerequisites with the system's package manager, before its config question.
+  Say so; `--skip-packages` prevents it.
 - **Who runs it.** The addon's default posture is to **point at the
   instructions**: it shows the documented steps for the person to run
   themselves. The agent MAY run the documented install itself only when
@@ -187,7 +205,7 @@ the script location, its SHA-256 and the steps.
 On acceptance (installed now, or deferred with the person's agreement), the
 addon records itself in the repository's addon registry —
 `.dwp/config.json` → `addons.vim` = `{"enabled": true, "version":
-"v1.1.4"}` (`../../spec/CONFIG.md`). The write reconciles an existing file
+"v2.0.1"}` (`../../spec/CONFIG.md`). The write reconciles an existing file
 (other keys untouched) and never happens on a decline. The registry entry
 is informative: the methodology reads nothing from it that could gate a
 plan.
@@ -201,42 +219,36 @@ validates the surface — all checks recorded, none blocking:
 2. **Command index present:** the `<Leader>hh` mapping named by the
    surface's `command_index` feature is live — probed headlessly via
    `maparg`, not assumed from file presence.
-3. **Plan browser loadable:** the module behind `<Leader>P` (surface
-   feature `plan_browser`) loads without error — a headless require probe;
-   deep navigation stays manual.
+3. **Editor module loadable:** `require("dwpvim")` succeeds in a headless
+   probe.
 4. **Surface read back:** the installed `addon/surface.json` reports
-   `interface` `1` and the pinned `version`.
+   `interface` `2` and the pinned `version`.
 5. **Reconcile-not-clobber check:** if a config pre-existed, the backup
    exists at `~/.config/previous-deepworkplan-vim` and the recorded
    pre-existing files are reachable there; nothing outside `~/.config/nvim`
-   and the backup directory changed.
+   and the backup directory changed, except system packages the preflight
+   installed (§6; none with `--skip-packages`).
 
 A failed check is a recorded finding about the machine — never a repository
 conformance failure.
 
 ## 8. Archetype Differences
 
-The addon is archetype-agnostic (addon rule 4); the difference between the
-archetypes is deliberately one line:
+The addon is archetype-agnostic (addon rule 4), and there is no difference
+between the archetypes:
 
 - **Editor install: identical for both.** The editor is a machine-level
   Neovim config; nothing about offering or installing it depends on the
   repository archetype.
-- **Plan browser scope: the only difference.** The plan browser lists
-  `.dwp/plans/` from the config dir and the current working directory. In an
-  **individual repo**, that is the repo's own `.dwp/plans/`. In an
-  **orchestrator hub**, it is the hub's `.dwp/plans/` — the child plans the
-  hub coordinates. The integration reasoning MUST record which tree the
-  browser will surface for this machine, so nobody is surprised; no addon
-  behavior changes between archetypes.
+- **No plan surface.** `v2.0.1` reads no `.dwp/` tree, in an individual repo
+  or an orchestrator hub; plan files open like any other Markdown file.
 
 ## 9. Reconcile, Don't Clobber
 
 - Applied to a machine with an existing Neovim config, the addon reconciles:
   it never deletes or overwrites; the editor's installer backs up the prior
   config to `~/.config/previous-deepworkplan-vim` under consent (§5).
-- The addon MUST NOT touch repository plan state (`.dwp/`) beyond the
-  reading the plan browser performs; it writes no repo files as part of the
+- The addon MUST NOT touch repository plan state (`.dwp/`); it writes no repo files as part of the
   editor install.
 - Any destructive change to an existing file requires explicit user approval
   (`AGENT_PROTOCOL.md`), and the addon MUST record what changed.
@@ -248,10 +260,12 @@ archetypes is deliberately one line:
   this addon blocks `onboard`, `execute`, `create`, or `verify`.
 - The addon ships no binaries, writes no secrets, changes no SSH or host
   trust files, and emits no telemetry. Its write surface is: the editor
-  install itself (via the documented installer, under consent) and its own
-  records of detection and validation outcomes.
+  install itself (via the documented installer, under consent), any system
+  package its preflight installs (§6), and its own records of detection and
+  validation outcomes.
 - The addon MUST NOT claim, in any generated text, that: the editor is
-  installed on any machine it has not validated; the v7.1 plugin exists; or
+  installed on any machine it has not validated; the v7.1 plugin exists; the
+  editor shows Deep Work Plans; or
   that `vim.deepworkplan.com` is live. Feature claims MUST stay within the
   pinned surface's `features[]`; version numbers are observed, never
   invented.
@@ -271,19 +285,20 @@ The addon is correctly authored/applied when **all** hold:
    record `install deferred: existing config, consent required` — never an
    install.
 4. Any install used a documented path (§6) at the pinned tag with a
-   verified checksum; a pre-existing config has a
+   verified checksum; a version 1 install was upgraded only on an explicit
+   yes (§5); a pre-existing config has a
    `~/.config/previous-deepworkplan-vim` backup.
-5. Post-install probes pass: headless start, command-index mapping live, plan-browser
-   module loads (§7) — or the failure is recorded and the flow continues.
+5. Post-install probes pass: headless start, command-index mapping live,
+   editor module loads (§7) — or the failure is recorded and the flow continues.
 6. No credential, host-trust file, or repository plan state was modified.
 
 ## 12. Versioning
 
-This SPEC versions independently of the DeepWorkPlan pack (`0.2.0` here).
+This SPEC versions independently of the DeepWorkPlan pack (`0.3.0` here).
 The editor product versions independently of both, through its own
 repository's release flow; compatibility is decided by the product's
-integer interface (`1`), the installed release by the tag the pack pins
-(`v1.1.4`, bumped only with a parity-tested pack change). The pack records
+integer interface (`2`), the installed release by the tag the pack pins
+(`v2.0.1`, bumped only with a parity-tested pack change). The pack records
 the editor's observed version from the installed surface and `nvim
 --version` at detection/validation time.
 
@@ -297,7 +312,7 @@ the editor's observed version from the installed surface and `nvim
 - `../README.md` (addon mechanism), `../../spec/ADDONS.md` (concept +
   pointer), `../../spec/V7_ROADMAP.md` (what v7 ships — non-normative)
 - The editor repository: `https://github.com/DailybotHQ/deepworkplan-vim`
-  (GPL-3.0; CREDITS.md lineage preserved)
+  (MIT since `v2.0.0`)
 
 ---
 

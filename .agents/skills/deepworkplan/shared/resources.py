@@ -592,6 +592,7 @@ def effective_abilities(host_caps=None, dwp_root=None, home=None,
             warnings.append('addon %s: enabled but contributes nothing — %s'
                             % (key, verdict['reason']))
         elif verdict['reason'] and (not verdict['descriptor_ok'] or
+                                    verdict['detected'] or
                                     verdict.get('state') ==
                                     'installed-without-surface'):
             warnings.append('addon %s: %s' % (key, verdict['reason']))

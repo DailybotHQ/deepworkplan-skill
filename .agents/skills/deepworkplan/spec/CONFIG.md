@@ -34,10 +34,10 @@ Both files share one shape:
   "benchmark": { "enabled": true, "learnings": true },
   "addons": {
     "ai-diff-reviewer": { "enabled": true, "version": "v3.4.5" },
-    "herdr":            { "enabled": true, "version": "v2.4.3" },
+    "herdr":            { "enabled": true, "version": "v2.6.0" },
     "agentkit":         { "enabled": false },
-    "devcontainer":     { "enabled": true, "version": "v1.5.3" },
-    "vim":              { "enabled": true, "version": "v1.1.4" },
+    "devcontainer":     { "enabled": true, "version": "v1.6.0" },
+    "vim":              { "enabled": true, "version": "v2.0.1" },
     "dailybot":         { "enabled": true, "version": "v3.25.7" }
   }
 }
