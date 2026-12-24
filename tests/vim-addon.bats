@@ -120,6 +120,8 @@ vim_doc_has() {
 
 @test "honest claims: nothing in the pack promises the version 1 plan views" {
     vim_doc_has "$ADDON/SPEC.md" "MUST NOT claim a plan browser, plan reader or lanes view"
+    run grep -rniE 'terminal editor for plans' "$SK" "$REPO_ROOT/README.md"
+    [ "$status" -ne 0 ]
     run grep -rnE 'DwpLanes|dwp\.plans|plan_browser|orchestra_lanes|<Leader>P|lua install\.lua' "$SK" "$REPO_ROOT/README.md"
     [ "$status" -ne 0 ]
 }

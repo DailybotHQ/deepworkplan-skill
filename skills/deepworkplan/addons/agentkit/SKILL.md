@@ -60,8 +60,11 @@ write scope is bounded:
 - **Writes (only after explicit acceptance):** the kit install through its
   own pinned installer, the `addons.agentkit` registry entry, and — during a
   delegation — a dedicated git worktree for the delegate plus the collected
-  result under the plan's `analysis_results/delegations/<id>/`.
-- **It MUST NOT:** spell a CLI autonomy flag (they stay in the kit's
+  result under the plan's `analysis_results/delegations/<id>/`; and — only for
+  a task that names them, in a plan that grants `agent_delegation` — the media
+  files at the `-o` paths of `ak image`, `ak audio` or `ak media`.
+- **It MUST NOT:** write a media file to a path the task does not name; spell
+  a CLI autonomy flag (they stay in the kit's
   `providers.toml`) or pass `--auto` (autonomy is already the kit's
   default) — `--ask` is the one flag it passes: always for a read-only
   delegate (no worktree, `--cwd` the repository), and for a writing
@@ -366,9 +369,12 @@ prints the request and `ak media verify <file> --json` checks what comes back
 (`null` when the CLI reported none). To correct a delegate, send only what is
 wrong with `ak run <kind> @<profile> --resume <session_id> --cwd <wt> … -- "<prompt>"`:
 same kind, same account, same directory. It does not combine with `--pick`, so
-name the profile the envelope reports, and Cline has no headless resume. Each
-turn is its own `delegate launch … collect` record, with the same `--ask` rule
-as the first.
+name the profile the envelope reports, and Cline has no headless resume.
+Correct a delegate **before** the task is completed and its worktree removed:
+the turn runs in the first turn's worktree, so create none, and the ledger
+refuses a launch on a completed task. Each turn is its own `delegate launch …
+collect` record with a new `delegation_id` and the same `"worktree"`, under
+the same `--ask` rule. Once the worktree is gone, launch a new delegate.
 
 **The CLI's own options.** `--with <options> --` passes them through, and
 `--prompt-file FILE` replaces a long prompt argument. The kit refuses in

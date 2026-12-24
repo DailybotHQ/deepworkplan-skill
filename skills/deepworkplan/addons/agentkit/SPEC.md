@@ -181,7 +181,7 @@ tag are authoritative. Interface `1` and the transport in §5 are unchanged.
   **MUST NOT** install a plugin or sign in.
 - **Authority.** `ak image`, `ak audio` and `ak media` start a Codex agent and
   spend that account's limits, so a plan **MUST** grant `agent_delegation` and
-  the task **MUST** name the files. They are not delegates of §5: no worktree
+  the task **MUST** name the files; nothing is written to any other path. They are not delegates of §5: no worktree
   is created and the parent session places the result.
 - **Permissions.** The kit confines every media run to a private job folder
   whatever the posture. The addon **MUST NOT** look for a way around that.
@@ -192,9 +192,13 @@ tag are authoritative. Interface `1` and the transport in §5 are unchanged.
   format, never that its content is right; the task closes on its own gate.
   A failed generation **MUST NOT** be retried blindly.
 - **`--resume`.** A follow-up turn uses the `session_id` of the run envelope
-  with the same kind, profile and `--cwd`, never with `--pick`, and is
-  recorded as its own delegation under the `--ask` rules of §5. Cline has no
-  headless resume.
+  with the same kind, profile and `--cwd`, never with `--pick`. It is the one
+  exception to §5's worktree step: it **MUST** reuse the worktree of the first
+  turn and **MUST NOT** create one. It is recorded as its own delegation, with
+  a new `delegation_id` and the same `worktree`, under the `--ask` rules of §5,
+  and **MUST** happen before the task is completed and the worktree removed
+  (the ledger refuses a launch on a completed task). Otherwise a correction is
+  a new delegate. Cline has no headless resume.
 - **`--with`.** The addon **MUST NOT** pass a CLI autonomy flag through it.
   A read-only delegate **MAY** add the CLI's own read-only mode there, beside
   the `--ask` it always gets.

@@ -154,6 +154,11 @@ print("ok")' "$SK/shared" "$WORK/repo/.dwp"
     doc_has "$ADDON/SPEC.md" 'never that its content is right; the task closes on its own gate'
     # --resume keeps the account, and --with is no way around the autonomy rule.
     doc_has "$ADDON/SKILL.md" 'It does not combine with `--pick`'
+    # A correction runs in the first turn's worktree, while the task is open.
+    doc_has "$ADDON/SPEC.md" 'it **MUST** reuse the worktree of the first turn and **MUST NOT** create one'
+    doc_has "$ADDON/templates/INTEGRATION.md" 'Create no worktree for it.'
+    # The -o paths are part of the declared write scope.
+    doc_has "$ADDON/SKILL.md" 'the media files at the `-o` paths'
     doc_has "$ADDON/SPEC.md" '**`--with`.** The addon **MUST NOT** pass a CLI autonomy flag through it'
     # Grok has a declared model flag at the pin.
     run grep -nF 'Grok today' "$ADDON/SKILL.md"

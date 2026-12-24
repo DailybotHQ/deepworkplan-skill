@@ -66,7 +66,13 @@ pace the work changes; a timeout is already bounded by `--timeout`.
 2. `ledger.py … delegate collect --task <T-id> --json '{"delegation_id":
    "<id>", "state": "<completed|failed>", "result_path":
    "analysis_results/delegations/<id>/result.json"}'`.
-3. Review the worktree diff like any contribution; merge what is right.
+3. Review the worktree diff like any contribution; merge what is right. To
+   have the same agent correct something, do it now, while the worktree exists
+   and the task is open: record a new `delegate launch` (new `delegation_id`,
+   same `"worktree"`), run `ak run <kind> @<profile> --resume <session_id> --cwd
+   <worktree> --timeout <seconds> --output-format json [--ask] -- "<what is
+   wrong>"` with the `session_id` of `result.json`, and collect it like the
+   first. Create no worktree for it.
 4. Run the task's gates here through `ledger.py gate` — only that is
    `observed` evidence. Then `complete` as usual.
 5. `git worktree remove ../<repo>-<delegation_id>` once merged or abandoned.

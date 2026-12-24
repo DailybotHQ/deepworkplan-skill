@@ -166,7 +166,8 @@ conformance failure.
   pinned surface does not list. Versions are observed, never invented.
 - **Reconcile, don't clobber.** The prior config survives at
   `~/.config/previous-deepworkplan-vim`; nothing outside the config dir and
-  that backup changes; the repo's plan state is read-only to this addon.
+  that backup changes, except system packages the installer's preflight adds
+  (none with `--skip-packages`); the repo's plan state is read-only to this addon.
 
 ## Validation checklist (component 4 — mirrored from SPEC §11)
 

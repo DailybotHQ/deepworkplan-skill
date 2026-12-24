@@ -226,7 +226,8 @@ validates the surface — all checks recorded, none blocking:
 5. **Reconcile-not-clobber check:** if a config pre-existed, the backup
    exists at `~/.config/previous-deepworkplan-vim` and the recorded
    pre-existing files are reachable there; nothing outside `~/.config/nvim`
-   and the backup directory changed.
+   and the backup directory changed, except system packages the preflight
+   installed (§6; none with `--skip-packages`).
 
 A failed check is a recorded finding about the machine — never a repository
 conformance failure.
@@ -259,8 +260,9 @@ between the archetypes:
   this addon blocks `onboard`, `execute`, `create`, or `verify`.
 - The addon ships no binaries, writes no secrets, changes no SSH or host
   trust files, and emits no telemetry. Its write surface is: the editor
-  install itself (via the documented installer, under consent) and its own
-  records of detection and validation outcomes.
+  install itself (via the documented installer, under consent), any system
+  package its preflight installs (§6), and its own records of detection and
+  validation outcomes.
 - The addon MUST NOT claim, in any generated text, that: the editor is
   installed on any machine it has not validated; the v7.1 plugin exists; the
   editor shows Deep Work Plans; or
