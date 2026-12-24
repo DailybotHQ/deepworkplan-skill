@@ -15,9 +15,9 @@ registry record and the mapping of the four delegation operations onto
 
 | Field | Value |
 |-------|-------|
-| **Version** | 0.2.0 |
+| **Version** | 0.3.0 |
 | **Status** | Stable — autonomy by default (coding-agents-kit `v0.2.0` and later) |
-| **Product pin** | `DailybotHQ/coding-agents-kit` `v1.7.1`, interface `1` |
+| **Product pin** | `DailybotHQ/coding-agents-kit` `v1.8.0`, interface `1` |
 | **Companions** | `SKILL.md`, `addon.json`, `templates/INTEGRATION.md`, `../README.md`, `../../spec/ADDONS.md`, `../../spec/V7_ABILITIES.md`, `../../execute/delegation.md` |
 
 ## 1. Conventions
@@ -53,12 +53,12 @@ kit** is coding-agents-kit; **the addon** is this folder.
   complete and writes nothing.
 - The documented install is the pinned tagged clone plus the kit's
   installer:
-  `git clone --branch v1.7.1 https://github.com/DailybotHQ/coding-agents-kit` then
+  `git clone --branch v1.8.0 https://github.com/DailybotHQ/coding-agents-kit` then
   `./coding-agents-kit/install.sh` (Windows: `install.ps1`). A
   fetch-and-execute pipeline **MUST NOT** appear anywhere in this pack's
   text. The addon **MUST NOT** install coding-agent CLIs on its own.
 - On acceptance the addon **MUST** record `addons.agentkit` =
-  `{"enabled": true, "version": "v1.7.1"}` through `shared/config.py
+  `{"enabled": true, "version": "v1.8.0"}` through `shared/config.py
   enable`. Enabling grants no plan any authority.
 
 ## 5. The Transport (v7 delegation)
@@ -170,6 +170,35 @@ operations of this addon.
 - The addon **MUST NOT** pass, read or print a local server's key value;
   `LOCAL_LLM_API_KEY`, like every provider key, stays a variable name.
 
+## 5.4. Media and Follow-up Turns (kit `v1.8.0` and later)
+
+The kit's `docs/media.md`, `docs/headless.md` and `docs/run.md` at the pinned
+tag are authoritative. Interface `1` and the transport in §5 are unchanged.
+
+- **Detection.** Media support **MUST** be read from `ak media check --json`
+  (`media-accounts-v1`), never inferred from the kit's version. An account
+  that is `not_ready` is reported with the kit's own fix; the addon
+  **MUST NOT** install a plugin or sign in.
+- **Authority.** `ak image`, `ak audio` and `ak media` start a Codex agent and
+  spend that account's limits, so a plan **MUST** grant `agent_delegation` and
+  the task **MUST** name the files. They are not delegates of §5: no worktree
+  is created and the parent session places the result.
+- **Permissions.** The kit confines every media run to a private job folder
+  whatever the posture. The addon **MUST NOT** look for a way around that.
+- **`--new-voice`** saves a voice in the developer's account and **MUST** be
+  passed only on the developer's explicit request. **`--overwrite`** **MUST**
+  be limited to files the task owns.
+- **Evidence.** A `media-v1` result proves that a file is whole and of its
+  format, never that its content is right; the task closes on its own gate.
+  A failed generation **MUST NOT** be retried blindly.
+- **`--resume`.** A follow-up turn uses the `session_id` of the run envelope
+  with the same kind, profile and `--cwd`, never with `--pick`, and is
+  recorded as its own delegation under the `--ask` rules of §5. Cline has no
+  headless resume.
+- **`--with`.** The addon **MUST NOT** pass a CLI autonomy flag through it.
+  A read-only delegate **MAY** add the CLI's own read-only mode there, beside
+  the `--ask` it always gets.
+
 ## 6. Never-Block Rule
 
 Absence, detection failure, an unknown interface, a ledger refusal or a
@@ -180,15 +209,15 @@ here blocks `onboard`, `create`, `execute` or `verify`.
 
 This SPEC versions independently. Compatibility is decided by the kit's
 interface integer (`1`); the installed release by the pinned tag
-(`v1.7.1`), moved only by a parity-tested pack change. The default
+(`v1.8.0`), moved only by a parity-tested pack change. The default
 permission posture is behaviour, not interface: the kit carries it in its
-minor version (`v0.2.0`), and SPEC 0.2.0 describes it.
+minor version (`v0.2.0`), and this SPEC describes it since 0.2.0.
 
 ## 8. Validation Checklist
 
 1. `SKILL.md`, `SPEC.md`, `addon.json`, `templates/INTEGRATION.md` exist;
    `addon.json` validates with key `agentkit`, product
-   `DailybotHQ/coding-agents-kit` `v1.7.1`, interface 1, transport
+   `DailybotHQ/coding-agents-kit` `v1.8.0`, interface 1, transport
    `headless`.
 2. Detection is read-only; interface 1 or one warning.
 3. Install used the pinned tagged clone; no pipeline anywhere in the text.

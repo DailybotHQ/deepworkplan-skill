@@ -1,6 +1,6 @@
 ---
 name: deepworkplan-addon-devcontainer
-description: Optional DeepWorkPlan addon that gives a repository a reproducible dev container through devcontainer-kit (the `dck` command, DailybotHQ/devcontainer-kit pinned at v1.5.3, interface 2) - a vendor-neutral thin integrator that detects the kit with `dck doctor --json`, offers the kit and its tag-pinned `dck-dockerfile` skill, and lets them render the repository's own layout (.devcontainer/devcontainer.json, docker/local/<service>/Dockerfile, docker/local/docker-compose.yaml, dev.sh) from the official runtime image pinned by digest - no shared base image required. Reconciles an existing layout and never clobbers it, keeps loopback ports and agent forwarding, and validates the result with a real build. Opt-in, never required, never a conformance gate.
+description: Optional DeepWorkPlan addon that gives a repository a reproducible dev container through devcontainer-kit (the `dck` command, DailybotHQ/devcontainer-kit pinned at v1.6.0, interface 2) - a vendor-neutral thin integrator that detects the kit with `dck doctor --json`, offers the kit and its tag-pinned `dck-dockerfile` skill, and lets them render the repository's own layout (.devcontainer/devcontainer.json, docker/local/<service>/Dockerfile, docker/local/docker-compose.yaml, dev.sh) from the official runtime image pinned by digest - no shared base image required. Reconciles an existing layout and never clobbers it, keeps loopback ports and agent forwarding, and validates the result with a real build. Opt-in, never required, never a conformance gate.
 version: "8.1.8"
 documentation_url: https://deepworkplan.com/kit/devcontainer
 user-invocable: true
@@ -28,7 +28,7 @@ file name.
 | Pin | Value |
 |-----|-------|
 | Product | `DailybotHQ/devcontainer-kit` |
-| Tag | `v1.5.3` (per-repository Dockerfile, no shared base image; host accounts through `[agents] host_profiles` since `v0.3.0`; the antigravity kind, per-developer CLI choice (`[agents] supported`) and non-shared profiles on the agents volume since `v0.3.6`; coding-agents-kit `v0.7.1` and herdr-peers `v0.3.2` baked in since `v0.3.7`; the first stable release, its interface committed to semantic versioning, baking coding-agents-kit, herdr-peers and deepworkplan-vim `v1.0.0`, `v1.0.0`; coding-agents-kit `v1.0.1` baked in, so `@default` stays the container's own account, and a `dck doctor` warning when a shared `codex@default` mixes host and container Codex versions, since `v1.0.1`; coding-agents-kit `v1.1.0` and DeepWorkPlan Vim `v1.0.1` baked in since `v1.1.1`; herdr-peers `v1.2.1` (autopilot included) baked in since `v1.1.2`; herdr-peers `v1.3.1` (the plan loop) and coding-agents-kit `v1.4.0` (pick-v2) baked in since `v1.2.0`; opt-in container-only named volumes (`[compose] container_only`) since `v1.3.0`; herdr-peers `v2.1.0` (protocol 2: lead appointment, the brain, the plan queue, the fleet UI), coding-agents-kit `v1.5.0` and DeepWorkPlan Vim `v1.1.0` baked in, with the pack dogfooded at `v8.0.1`, since `v1.4.0`; herdr-peers `v2.2.0` (revive) baked in, with the pack dogfooded at `v8.0.2`, since `v1.4.1`; Node `24.22.3` and herdr-peers' state kept on the state volume, since `v1.4.2`; Herdr `0.9.5` and herdr-peers `v2.2.1` baked in, since `v1.4.3`; coding-agents-kit `v1.5.1` and the Dailybot CLI `3.29.2` baked in, since `v1.4.4`; herdr-peers `v2.4.1`, coding-agents-kit `v1.6.1` and DeepWorkPlan Vim `v1.1.2` baked in, interface 2 unchanged, since `v1.5.0`; herdr-peers `v2.4.2` and Dailybot CLI `3.31.2` baked in since `v1.5.1`; coding-agents-kit `v1.6.2`, DeepWorkPlan Vim `v1.1.4` and Dailybot CLI `3.31.4` baked in, interface 2 unchanged, since `v1.5.2`; coding-agents-kit `v1.7.1` and herdr-peers `v2.4.3` baked in (dck does not expose the kit's `qwen` or `*-local` kinds yet), with the pack dogfooded at `v8.1.7` and AI Diff Reviewer at `v3.4.5`, interface 2 unchanged, since `v1.5.3`) |
+| Tag | `v1.6.0` (per-repository Dockerfile, no shared base image; host accounts through `[agents] host_profiles` since `v0.3.0`; the antigravity kind, per-developer CLI choice (`[agents] supported`) and non-shared profiles on the agents volume since `v0.3.6`; coding-agents-kit `v0.7.1` and herdr-peers `v0.3.2` baked in since `v0.3.7`; the first stable release, its interface committed to semantic versioning, baking coding-agents-kit, herdr-peers and deepworkplan-vim `v1.0.0`, `v1.0.0`; coding-agents-kit `v1.0.1` baked in, so `@default` stays the container's own account, and a `dck doctor` warning when a shared `codex@default` mixes host and container Codex versions, since `v1.0.1`; coding-agents-kit `v1.1.0` and DeepWorkPlan Vim `v1.0.1` baked in since `v1.1.1`; herdr-peers `v1.2.1` (autopilot included) baked in since `v1.1.2`; herdr-peers `v1.3.1` (the plan loop) and coding-agents-kit `v1.4.0` (pick-v2) baked in since `v1.2.0`; opt-in container-only named volumes (`[compose] container_only`) since `v1.3.0`; herdr-peers `v2.1.0` (protocol 2: lead appointment, the brain, the plan queue, the fleet UI), coding-agents-kit `v1.5.0` and DeepWorkPlan Vim `v1.1.0` baked in, with the pack dogfooded at `v8.0.1`, since `v1.4.0`; herdr-peers `v2.2.0` (revive) baked in, with the pack dogfooded at `v8.0.2`, since `v1.4.1`; Node `24.22.3` and herdr-peers' state kept on the state volume, since `v1.4.2`; Herdr `0.9.5` and herdr-peers `v2.2.1` baked in, since `v1.4.3`; coding-agents-kit `v1.5.1` and the Dailybot CLI `3.29.2` baked in, since `v1.4.4`; herdr-peers `v2.4.1`, coding-agents-kit `v1.6.1` and DeepWorkPlan Vim `v1.1.2` baked in, interface 2 unchanged, since `v1.5.0`; herdr-peers `v2.4.2` and Dailybot CLI `3.31.2` baked in since `v1.5.1`; coding-agents-kit `v1.6.2`, DeepWorkPlan Vim `v1.1.4` and Dailybot CLI `3.31.4` baked in, interface 2 unchanged, since `v1.5.2`; coding-agents-kit `v1.7.1` and herdr-peers `v2.4.3` baked in (dck does not expose the kit's `qwen` or `*-local` kinds yet), with the pack dogfooded at `v8.1.7` and AI Diff Reviewer at `v3.4.5`, interface 2 unchanged, since `v1.5.3`; DeepWorkPlan Vim `v2.0.1` (the new editor with no plugins), coding-agents-kit `v1.8.0` and herdr-peers `v2.6.0` baked in, interface 2 unchanged, since `v1.6.0`) |
 | Interface | `2` (`dck doctor --json` → `"interface": 2`) |
 | Skill | `dck-dockerfile`, installed from the same tag |
 | Registry key | `devcontainer` (`.dwp/config.json` → `addons.devcontainer`) |
@@ -307,9 +307,9 @@ are copied in. Declining is complete.
 ### Step 2 — Install the kit and its skill (pinned; point-don't-run by default)
 
 ```
-git clone --branch v1.5.3 https://github.com/DailybotHQ/devcontainer-kit
+git clone --branch v1.6.0 https://github.com/DailybotHQ/devcontainer-kit
 ./devcontainer-kit/install.sh
-npx --yes skills add https://github.com/DailybotHQ/devcontainer-kit/tree/v1.5.3 --skill dck-dockerfile -y
+npx --yes skills add https://github.com/DailybotHQ/devcontainer-kit/tree/v1.6.0 --skill dck-dockerfile -y
 ```
 
 Before running the installer, check the tag and the release's `SHA256SUMS`
@@ -320,6 +320,11 @@ The third line installs the `dck-dockerfile` skill into the repository
 (repo-local, recorded in `skills-lock.json`), so "install the kit, ask the
 agent" works in any coding agent. Run them yourself only interactively and
 with explicit acceptance; re-detect afterwards.
+
+**Upgrading a container from before `v1.6.0` replaces its editor.** After
+`dck init` and `dck rebuild` it has DeepWorkPlan Vim 2, without version 1's
+keys, plugins or plan views. Say so before the upgrade; `[layers] editor =
+false` leaves the editor out.
 
 ### Step 3 — Render the layout (reconcile, never clobber)
 
@@ -333,7 +338,7 @@ then `dck init …` after acceptance.
 
 ### Step 4 — Record and validate
 
-`python3 ../../shared/config.py enable devcontainer --version v1.5.3 --repo <repo>`,
+`python3 ../../shared/config.py enable devcontainer --version v1.6.0 --repo <repo>`,
 then validate what was rendered:
 
 - `dck doctor --json` — interface 2, repo config valid, no drift;
@@ -376,7 +381,7 @@ plan simply declares the host command instead.
 ## Validation checklist (component 4 — mirrored from SPEC §8)
 
 1. `SKILL.md`, `SPEC.md`, `addon.json`, `templates/INTEGRATION.md` exist; the
-   descriptor pins `DailybotHQ/devcontainer-kit` `v1.5.3`, interface 2; no
+   descriptor pins `DailybotHQ/devcontainer-kit` `v1.6.0`, interface 2; no
    template, Dockerfile, compose file, entrypoint or `dev.sh` copy ships here.
 2. `dck doctor --json` reports interface 2, a valid repo config and no drift.
 3. Existing files were changed only through accepted render diffs, each

@@ -264,7 +264,7 @@ optional and installed only where they fit. Each is recorded in the
 | agentkit | headless delegates, accounts and quota through coding-agents-kit (`ak`) | [/kit/agentkit](https://deepworkplan.com/kit/agentkit) |
 | Herdr | interactive delegates and lanes in Herdr panes through herdr-peers; by default, a plan settles its consequential decisions through a small debate among agents (`decisions.debate off` turns it off) | [/kit/herdr](https://deepworkplan.com/kit/herdr) |
 | devcontainer | a reproducible dev container through devcontainer-kit (`dck`) | [/kit/devcontainer](https://deepworkplan.com/kit/devcontainer) |
-| DeepWorkPlan Vim | the terminal editor for plans | [/kit/vim](https://deepworkplan.com/kit/vim) |
+| DeepWorkPlan Vim | the terminal editor | [/kit/vim](https://deepworkplan.com/kit/vim) |
 | Dailybot | progress reports at the plan lifecycle events | [/kit/dailybot](https://deepworkplan.com/kit/dailybot) |
 | dependency upgrade | safe, batched, revertible dependency upgrades (`/lib-upgrade`) | [/kit/dependency-upgrade](https://deepworkplan.com/kit/dependency-upgrade) |
 | design system | a `DESIGN.md` reasoned from the repository's real design source | [/kit/design-system](https://deepworkplan.com/kit/design-system) |
@@ -377,7 +377,7 @@ agent-pilotable codebase. These projects ship together; every addon is optional.
 | [coding-agents-kit](https://github.com/DailybotHQ/coding-agents-kit) | Addon: agentkit | One command for every coding agent: accounts, quota, `ak pick`, headless runs |
 | [devcontainer-kit](https://github.com/DailybotHQ/devcontainer-kit) | Addon: devcontainer | A reproducible dev container per repository, wired to Herdr and the host's accounts |
 | [herdr-peers](https://github.com/DailybotHQ/herdr-peers) | Addon: Herdr | Ask an agent in another Herdr pane, on any machine, and get one authorized reply |
-| [deepworkplan-vim](https://github.com/DailybotHQ/deepworkplan-vim) | Addon: DeepWorkPlan Vim | The terminal editor for plans: plan browser, lanes view, Markdown viewer |
+| [deepworkplan-vim](https://github.com/DailybotHQ/deepworkplan-vim) | Addon: DeepWorkPlan Vim | The terminal editor: file explorer, finder, Git review, language servers |
 | [ai-diff-reviewer](https://github.com/DailybotHQ/ai-diff-reviewer) | Required local review | Reviews a change set locally and in CI; every Final Review runs it |
 | [agent-skill](https://github.com/DailybotHQ/agent-skill) | Addon: Dailybot | The Dailybot agent skill: progress reports, check-ins, chat and more |
 | [deepworkplan.com](https://deepworkplan.com) ([source](https://github.com/DailybotHQ/deepworkplan-website)) | Site and hub | The methodology, specification, kit catalog and `/init.md`; coordinates the ecosystem |

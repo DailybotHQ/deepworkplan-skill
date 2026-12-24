@@ -16,9 +16,9 @@ rule.
 
 | Field | Value |
 |-------|-------|
-| **Version** | 0.3.0 |
+| **Version** | 0.4.0 |
 | **Status** | Stable (DeepWorkPlan 7.0.0) |
-| **Product pin** | `DailybotHQ/herdr-peers` `v2.4.3`, protocol/interface `1` or `2`; depends on `herdrdev/herdr@v0.9.3` (skill `herdr`) |
+| **Product pin** | `DailybotHQ/herdr-peers` `v2.6.0`, protocol/interface `1` or `2`; depends on `herdrdev/herdr@v0.9.3` (skill `herdr`) |
 | **Companions** | `SKILL.md`, `addon.json`, `install.md`, `templates/INTEGRATION.md`, `../README.md`, `../../spec/ADDONS.md`, `../../execute/delegation.md` |
 
 ## 1. Conventions
@@ -46,7 +46,7 @@ recipes — those drift; the pinned skill is the single source.
 ## 4. Detection
 
 - Read-only: `command -v herdr`, `command -v herdr-peers`,
-  `herdr-peers --version` (expect `herdr-peers 2.4.3 (protocol 2)`; a protocol-1 release also satisfies the descriptor — the accepted set is [1, 2]).
+  `herdr-peers --version` (expect `herdr-peers 2.6.0 (protocol 2)`; a protocol-1 release also satisfies the descriptor — the accepted set is [1, 2]).
 - A protocol outside the descriptor's accepted set (`[1, 2]`) **MUST** be one warning and "not available".
 - The transport is usable only inside Herdr (`HERDR_ENV=1`); outside it the
   addon is installed but not usable in that session — recorded, not an
@@ -56,11 +56,11 @@ recipes — those drift; the pinned skill is the single source.
 
 - Explicit opt-in (`onboard` Phase 7b); a decline writes nothing.
 - Installs (`install.md`) **MUST** name exact tags:
-  `npx --yes skills add https://github.com/DailybotHQ/herdr-peers/tree/v2.4.3 --skill herdr-peers -g -y`
+  `npx --yes skills add https://github.com/DailybotHQ/herdr-peers/tree/v2.6.0 --skill herdr-peers -g -y`
   and `npx --yes skills add https://github.com/herdrdev/herdr/tree/v0.9.3 --skill herdr -g -y`. Herdr
   itself is installed through its own documented paths; a fetch-and-execute
   pipeline **MUST NOT** appear in this pack's text.
-- On acceptance: `addons.herdr` = `{"enabled": true, "version": "v2.4.3"}`
+- On acceptance: `addons.herdr` = `{"enabled": true, "version": "v2.6.0"}`
   via `shared/config.py enable`. Enabling grants no plan any authority.
 
 ## 6. The Transport (v7 delegation)
@@ -247,6 +247,26 @@ plan starts it. A nudge adds no authority — gates, stop conditions and
 C1–C7 escalations bind as before. Without Herdr or with the addon disabled,
 the pack behaves exactly as without this section.
 
+## 6.6. Media Asks (herdr-peers `v2.6.0` and later)
+
+The method is herdr-peers' own `media.md`; this section binds it to a plan.
+
+- A media ask is a §6 delegation: it **MUST** have the plan's
+  `agent_delegation` grant and a journal record before the ask, and the
+  protocol limits are unchanged.
+- The brief **MUST** name every output file by absolute path. herdr-peers
+  moves no file, so for a peer on another machine the brief **MUST** also say
+  how the file comes back. The lead does not touch those paths until the
+  reply is recorded.
+- The reply's JSON is a convention and a **claim**: the parent **MUST** check
+  each named file itself before the task's gate, and **MUST NOT** use a path
+  it did not name.
+- After a timeout the lead **MUST** look at the output paths before it asks
+  again.
+- A new or cloned voice, the likeness of a real person, a plugin, a sign-in
+  and a purchase need the developer's own decision; a plan's grant
+  **MUST NOT** stand in for it.
+
 ## 7. Never-Block Rule
 
 No Herdr, no helper, an unknown protocol, not inside Herdr, a ledger
@@ -258,7 +278,7 @@ Nothing blocks `onboard`, `create`, `execute` or `verify`.
 
 1. `SKILL.md`, `SPEC.md`, `install.md`, `addon.json`,
    `templates/INTEGRATION.md` exist; no protocol file ships in this folder.
-2. `addon.json`: key `herdr`, product `DailybotHQ/herdr-peers` `v2.4.3`,
+2. `addon.json`: key `herdr`, product `DailybotHQ/herdr-peers` `v2.6.0`,
    interface 1 or 2 (the descriptor's accepted list), transport `interactive`.
 3. Every install line pins a tag; no pipeline text.
 4. The registry entry exists only after acceptance.

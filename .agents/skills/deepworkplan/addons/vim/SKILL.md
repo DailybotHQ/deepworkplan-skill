@@ -1,6 +1,6 @@
 ---
 name: deepworkplan-addon-vim
-description: Optional DeepWorkPlan addon that offers DeepWorkPlan Vim, the terminal editor for Deep Work Plan (Neovim 0.12+, its own repository DailybotHQ/deepworkplan-vim pinned at v1.1.4), as a machine-level install for the person behind a repository - a thin integrator that reads the product's own addon/surface.json (interface 1) to detect the editor, offers it (never imposes it) from onboard Phase 7b, guides the product's documented, checksum-verified install under an absolute consent gate, and validates the installed surface. Two routes - the full editor today, the Neovim plugin in v7.1. Never required, never a conformance gate, and an existing Neovim config is never overwritten without explicit consent.
+description: Optional DeepWorkPlan addon that offers DeepWorkPlan Vim, the terminal editor for Deep Work Plan (Neovim 0.12+, its own repository DailybotHQ/deepworkplan-vim pinned at v2.0.1), as a machine-level install for the person behind a repository - a thin integrator that reads the product's own addon/surface.json (interface 2) to detect the editor, offers it (never imposes it) from onboard Phase 7b, guides the product's documented, checksum-verified install under an absolute consent gate, and validates the installed surface. Two routes - the full editor today, the Neovim plugin in v7.1. An older editor (version 1) is upgraded only on an explicit yes. Never required, never a conformance gate, and an existing Neovim config is never overwritten without explicit consent.
 version: "8.1.8"
 documentation_url: https://deepworkplan.com/kit/vim
 user-invocable: true
@@ -12,22 +12,24 @@ metadata: {"openclaw":{"emoji":"⌨️","homepage":"https://deepworkplan.com/kit
 
 Offer **DeepWorkPlan Vim** — the terminal editor for Deep Work Plan — to the
 person working a repository: a machine-level Neovim config (Neovim 0.12+)
-that puts the plan surface in the editor. This is an **opt-in addon**, never required
+with a file explorer, a finder, Git review and language servers, and no plugins.
+It has **no plan browser or lanes view**: those were version 1 features and
+are not in `v2.0.1`. This is an **opt-in addon**, never required
 for a repo to be AI-first, the editor is **never** a
 conformance gate, and an existing Neovim config is **never** overwritten
 without explicit consent.
 
 This addon is a **thin integrator**. The editor is its own product
-(`https://github.com/DailybotHQ/deepworkplan-vim`, GPL-3.0, versioned
-independently); everything this addon claims about it is read from the
+(`https://github.com/DailybotHQ/deepworkplan-vim`, MIT since `v2.0.0`,
+GPL-3.0 up to `v1.1.4`, versioned independently); everything this addon claims about it is read from the
 product's machine-readable surface, `addon/surface.json`, at the pinned tag
 — never guessed, never restated from memory.
 
 | Pin | Value |
 |-----|-------|
 | Product | `DailybotHQ/deepworkplan-vim` |
-| Tag | `v1.1.4` |
-| Interface | `1` (read from `addon/surface.json` → `"interface"`) |
+| Tag | `v2.0.1` |
+| Interface | `2` (read from `addon/surface.json` → `"interface"`) |
 | Registry key | `vim` (`.dwp/config.json` → `addons.vim`) |
 
 ## Read these first (all relative inside the skill)
@@ -52,13 +54,12 @@ product's machine-readable surface, `addon/surface.json`, at the pinned tag
 
 ## Two routes
 
-1. **The full editor (available now, v1.1.4).** The whole DeepWorkPlan Vim
-   config: command index, VS Code gestures, the read-only plan browser, the
-   markdown viewer, the consent-first installer. This is what the offer
-   installs.
+1. **The full editor (available now, v2.0.1).** The whole DeepWorkPlan Vim
+   config: file explorer, finder, Git review, language servers the machine
+   already has, terminal, command index, the consent-first installer. This is
+   what the offer installs.
 2. **The Neovim plugin (v7.1, not shipped).** A `deepworkplan.nvim` plugin
-   for people who keep their own Neovim config, carved from the product's
-   self-contained `lua/dwp/` modules. It does not exist yet: name it as the
+   for people who keep their own Neovim config. It does not exist yet: name it as the
    route for someone who declines the full editor because of their config,
    never offer an install of it, never claim it is available.
 
@@ -82,8 +83,10 @@ talking:
   non-interactive context (record `install deferred: existing config,
   consent required` and print the instructions instead), run an installer
   whose checksum did not match the pinned surface, construct install
-  commands beyond the documented paths, touch the target repo's `.dwp/`
-  plan state beyond the plan browser's reading, or block any DWP flow when
+  commands beyond the documented paths, pass `--yes` or set `DWP_VIM_YES`
+  without the person's explicit acceptance of moving their config aside,
+  upgrade a version 1 install without an explicit yes, touch the target
+  repo's `.dwp/` plan state, or block any DWP flow when
   Neovim or the editor is absent.
 
 ## The flow
@@ -93,13 +96,14 @@ talking:
 `command -v nvim` → `nvim --version` (floor **0.12**) → inspect the config
 dir (`${XDG_CONFIG_HOME:-$HOME/.config}/nvim`, or `DWP_VIM_DIR` when set) →
 classify with the product's own states (`addon/surface.json` → `detect`):
-**absent**, **existing config** (foreign — lacks either identity file
-`install.lua` / `lua/plugins.lua`), **installed without surface** (a release
-older than v0.4.0 — interface unknown, treat as not compatible; the
-descriptor's `legacy_paths` make `resources.py` report it with one warning,
-never as absent), or
-**installed** (read `interface` and `version` from the installed
-`addon/surface.json`). An `interface` other than `1` is an unknown major:
+**absent**, **installed** (both identity files, `lua/dwpvim/init.lua` and
+`install.sh`, plus the surface: read `interface` and `version` from the
+installed `addon/surface.json`), **version 1** (both `install.lua` and
+`lua/plugins.lua`: `v1.1.4` or older, interface `1` or no surface at all —
+not compatible, `resources.py` reports it with one warning, never as
+absent), or **existing config** (anything else that is not empty: foreign; a
+version 2 without its surface file is damaged and handled the same way).
+An `interface` other than `2` is an unknown major:
 one warning line, the addon is treated as **not available** — never an
 error of the repository or the plan. Record the state; no state installs
 anything by itself.
@@ -116,28 +120,37 @@ still surface the offer.
 
 Run the consent branch table (`templates/INTEGRATION.md` §3). Interactive +
 existing config → ask explicitly, naming the backup. Non-interactive +
-existing config → **stop at instructions**, record the deferral. The
-backstop is the installer's, never the agent's judgment.
+existing config → **stop at instructions**, record the deferral. The backstop
+is the installer's, never the agent's judgment. **Version 1 is the
+exception to that backstop:** the installer updates a clean version 1
+checkout of the official repository in place without asking, so the question
+is this addon's. (With local edits or another origin it treats the checkout
+as an existing config: it asks, or stops without a terminal.) Say what
+the upgrade removes (the plugins, the plan browser and lanes view, the
+Markdown preview; every key is defined anew and version 1 settings are not
+read) and run it only on an explicit yes; without a person, defer.
 
 ### Step 3 — Install (documented paths, point-don't-run by default)
 
 Show the person the product's documented install at the pinned tag
-(surface `install.steps`): download `install.sh` from the tag to a local
-file, verify its SHA-256 equals the pinned `install.script.sha256` (stop on
-a mismatch), then run it with the ref pinned (`DWP_VIM_REF=v1.1.4 bash
+(surface `install.steps`): download `install.sh` from the tag or its
+release asset to a local file (the website's copy only when its digest
+matches), verify its SHA-256 equals the pinned `install.script.sha256` (stop on
+a mismatch), then run it with the ref pinned (`DWP_VIM_REF=v2.0.1 bash
 install.sh`) — three separate steps, never a remote-installer pipe spelled
-in this pack's text. Windows and manual paths are a tagged `git clone` then
-`lua install.lua` (Windows first `winget install Neovim.Neovim`), never
-piped PowerShell. Run the installer yourself only in an interactive context
+in this pack's text. Windows and manual paths are a tagged `git clone`
+and nothing else (Windows first `winget install -e --id Neovim.Neovim`), never
+piped PowerShell. The installer may install missing prerequisites with the
+system's package manager; `--skip-packages` prevents it. Run the installer yourself only in an interactive context
 with explicit acceptance, then re-detect and record the observed version.
 
 ### Step 4 — Record and validate
 
 On acceptance, record the addon in the repository registry —
 `.dwp/config.json` → `"addons": {"vim": {"enabled": true, "version":
-"v1.1.4"}}` (`../../spec/CONFIG.md`; reconcile an existing file, never
+"v2.0.1"}}` (`../../spec/CONFIG.md`; reconcile an existing file, never
 clobber it) — then run the headless smoke start, the command-index mapping
-probe and the plan-browser module probe. Every outcome is recorded, none
+probe and the editor module probe. Every outcome is recorded, none
 blocks. A failed check is a finding about the machine, never a repo
 conformance failure.
 
@@ -166,9 +179,10 @@ The addon is correctly applied when all hold:
    `install deferred: existing config, consent required` record — never an
    install.
 4. Any install used a documented path at the pinned tag with a verified
-   checksum; a pre-existing config has a `~/.config/previous-deepworkplan-vim`
+   checksum; a version 1 install was upgraded only on an explicit yes; a
+   pre-existing config has a `~/.config/previous-deepworkplan-vim`
    backup.
-5. Post-install probes passed (headless start · command index live · plan
-   browser loads) or the failure is recorded and the flow continued.
+5. Post-install probes passed (headless start · command index live · editor
+   module loads) or the failure is recorded and the flow continued.
 6. No credential, host-trust file, or repository plan state was modified;
    the only repository write is the `addons.vim` registry entry.

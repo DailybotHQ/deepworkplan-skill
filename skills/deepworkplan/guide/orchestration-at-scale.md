@@ -181,9 +181,9 @@ escalation is recorded in the plan (§16.7).
   are appended to the plan journal.
 - **Spend:** one `ak usage --json` after the batch — accounts used and the
   room left — in the completion report.
-- **Watching it:** DeepWorkPlan Vim's lanes view (`<Leader>O`,
-  `:DwpLanes`) shows an orchestrator plan's lanes and child plans read-only,
-  with herdr-peers' live state when it is reachable (`../addons/vim/SKILL.md`).
+- **Watching it:** `herdr-peers lanes` lists the lanes with their live
+  state, and `herdr-peers fleet ui` shows them by plan while the autopilot
+  loop runs (`../addons/herdr/SKILL.md`); both are read-only.
 
 ### 16.8. Authority
 
